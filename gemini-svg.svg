@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0f172a" />
+  <circle cx="256" cy="256" r="186" fill="none" stroke="#d97706" stroke-width="10" />
+  <text x="256" y="232" text-anchor="middle" fill="#f8fafc" font-family="Georgia, serif" font-size="96" font-weight="700">AH</text>
+  <text x="256" y="308" text-anchor="middle" fill="#d97706" font-family="Arial, sans-serif" font-size="38" font-weight="700" letter-spacing="6">ADOTENA</text>
+</svg>
