@@ -1,10 +1,10 @@
-const CACHE_NAME = "adotena-pos-v5";
+const CACHE_NAME = "adotena-pos-v6";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icon-192.svg",
-  "./icon-512.svg"
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
