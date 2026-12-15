@@ -1,0 +1,1217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adotena Hotel — POS, Shift Ledger &amp; Verification Hub</title>
+<style>
+  :root{
+    --navy:#0f172a;--slate:#1e293b;--brand:#1d4ed8;--brand-2:#0ea5e9;
+    --gold:#d97706;--bg:#f1f5f9;--card:#ffffff;--ink:#0f172a;
+    --muted:#64748b;--line:#e2e8f0;
+    --ok:#15803d;--ok-bg:#dcfce7;
+    --warn:#b45309;--warn-bg:#fef3c7;
+    --bad:#b91c1c;--bad-bg:#fee2e2;
+    --info:#0369a1;--info-bg:#e0f2fe;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{
+    background:linear-gradient(120deg,var(--navy),var(--slate) 55%,var(--brand));
+    color:#fff;padding:14px 20px;border-bottom:4px solid var(--gold);
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap
+  }
+  header h1{margin:0;font-size:18px;letter-spacing:.2px}
+  header small{opacity:.88;display:block;font-size:12px}
+  main{max-width:1360px;margin:18px auto;padding:0 14px 72px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:16px;box-shadow:0 2px 10px rgba(15,23,42,.04);margin-bottom:14px
+  }
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:14px}
+  .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+  .kpi{
+    padding:14px;border-radius:10px;background:#f8fafc;border:1px solid var(--line);
+    border-left:4px solid var(--brand)
+  }
+  .kpi span{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+  .kpi b{display:block;font-size:21px;color:var(--navy);margin:4px 0}
+  .kpi small{color:var(--muted);font-size:11.5px}
+  label{display:block;font-size:12px;font-weight:700;margin-bottom:4px;color:#334155}
+  input,select,textarea{
+    width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;
+    font:inherit;background:#fff;color:var(--ink)
+  }
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+  button{
+    background:var(--brand);color:#fff;border:0;border-radius:8px;padding:8px 13px;
+    font:inherit;font-weight:700;cursor:pointer;transition:.15s
+  }
+  button:hover{filter:brightness(1.07)}
+  button.secondary{background:#e2e8f0;color:var(--navy)}
+  button.gold{background:var(--gold);color:#fff}
+  button.ok{background:var(--ok);color:#fff}
+  button.bad{background:var(--bad);color:#fff}
+  .rolebar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .rolebtn{
+    background:#fff;color:var(--navy);border:1px solid var(--line);
+    padding:9px 14px;border-radius:10px;font-weight:700
+  }
+  .rolebtn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;background:#e2e8f0;color:var(--navy)}
+  .pill.ok{background:var(--ok-bg);color:var(--ok)}
+  .pill.warn{background:var(--warn-bg);color:var(--warn)}
+  .pill.bad{background:var(--bad-bg);color:var(--bad)}
+  .pill.info{background:var(--info-bg);color:var(--info)}
+  .muted{color:var(--muted);font-size:12.5px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin-bottom:12px}
+  .menu-item{
+    border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;
+    text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:5px
+  }
+  .menu-item:hover{border-color:var(--brand);background:#f8fafc}
+  .menu-item b{font-size:12.5px;color:var(--ink)}
+  .menu-item small{font-size:11px;color:var(--muted)}
+  .menu-item .price{font-weight:800;color:var(--brand);font-size:13px}
+  .ticket{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:#fff}
+  .ticket-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px dashed var(--line);padding-bottom:8px;margin-bottom:6px}
+  .table-card{border:1px solid #bfdbfe;border-left:5px solid var(--brand);border-radius:10px;padding:13px;margin-bottom:12px;background:#f8fafc}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f1f5f9;color:var(--navy);font-size:11.5px;text-transform:uppercase}
+  .table-wrap{overflow-x:auto}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.58);display:grid;place-items:center;padding:16px;z-index:60}
+  .modal-card{background:#fff;border-radius:14px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto;padding:20px;border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .receipt-box{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:#fff;border:1px dashed #64748b;padding:14px;border-radius:8px}
+  .hidden{display:none!important}
+  @media print{
+    body *{visibility:hidden}
+    #printArea,#printArea *{visibility:visible}
+    #printArea{position:absolute;left:0;top:0;width:100%;padding:14px}
+    .no-print{display:none!important}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Adotena Hotel — POS &amp; Shift Verification Hub</h1>
+    <small id="shiftBanner">Structured Shift Ledger • Table Billing • Butchery Kg Calc • PIN &amp; Cloud Ready</small>
+  </div>
+  <div class="actions">
+    <span class="pill ok" id="syncBadge">Local Mode (Offline Ready)</span>
+    <span class="pill" style="background:rgba(255,255,255,.16);color:#fff" id="activeRoleBadge">Role: Waiter (አስተናጋጅ)</span>
+    <button type="button" class="gold" id="shiftReportBtn">Shift Z-Report</button>
+    <button type="button" class="secondary" id="exportCsvBtn">CSV Export</button>
+    <button type="button" class="secondary" id="printBtn">Print</button>
+  </div>
+</header>
+
+<main>
+  <!-- Top Summary KPIs -->
+  <div class="card">
+    <div class="section-title">
+      <div>
+        <h2 style="margin:0">Adotena Hotel — Daily Shift &amp; Billing Overview</h2>
+        <span class="muted" id="clockNow"></span>
+      </div>
+      <div class="actions">
+        <button type="button" class="secondary" id="togglePinBtn">PIN Lock: ON</button>
+        <button type="button" class="secondary" id="closeShiftBtn">Close Shift</button>
+        <button type="button" class="bad" id="resetDemoBtn">Reset Day</button>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="kpi"><span>Net Collected (Paid)</span><b id="kpiPaid">ETB 0</b><small id="kpiPaidCount">0 paid items</small></div>
+      <div class="kpi"><span>Open Bills (Unpaid)</span><b id="kpiOpen">ETB 0</b><small id="kpiOpenCount">0 unpaid items</small></div>
+      <div class="kpi"><span>Butchery (ስጋ ቤት)</span><b id="kpiButchery">ETB 0</b><small id="kpiButcheryCount">0 butcher items</small></div>
+      <div class="kpi"><span>Kitchen &amp; Café</span><b id="kpiKitchen">ETB 0</b><small id="kpiKitchenCount">0 kitchen/café items</small></div>
+    </div>
+  </div>
+
+  <!-- Role Selector -->
+  <div class="rolebar" id="roleBar"></div>
+
+  <!-- 1. WAITER VIEW -->
+  <section id="view-waiter" class="roleview">
+    <div class="grid2">
+      <div class="card">
+        <div class="section-title">
+          <h3 style="margin:0">New Order Entry — Waiter (አስተናጋጅ)</h3>
+          <span class="pill info" id="liveLineTotal">Line Total: ETB 0</span>
+        </div>
+        <div class="formgrid">
+          <div><label>Waiter Name</label><input id="wName" value="Abebe"></div>
+          <div>
+            <label>Table / Room</label>
+            <input id="wTable" list="tableSuggestions" value="Table 01" placeholder="Table 01 / Room 102">
+            <datalist id="tableSuggestions">
+              <option value="Table 01"><option value="Table 02"><option value="Table 03">
+              <option value="Table 04"><option value="Table 05"><option value="VIP 01">
+              <option value="Room 101"><option value="Room 102"><option value="Takeaway">
+            </datalist>
+          </div>
+          <div>
+            <label>Department</label>
+            <select id="wDept">
+              <option value="kitchen">Kitchen &amp; Café (ኩሽና/ካፌ)</option>
+              <option value="butchery">Butchery (ስጋ ቤት)</option>
+            </select>
+          </div>
+          <div><label>Item Name</label><input id="wItem" placeholder="e.g. Macchiato / ቁርጥ ስጋ"></div>
+          <div>
+            <label>Qty or Kg</label>
+            <input id="wQty" type="number" min="0.05" step="0.05" value="1" oninput="updateLinePreview()">
+          </div>
+          <div>
+            <label>Unit Price (ETB)</label>
+            <input id="wPrice" type="number" min="0" step="1" placeholder="0" oninput="updateLinePreview()">
+          </div>
+          <div style="grid-column:1/-1">
+            <label>Prep Note / Special Instruction</label>
+            <input id="wNote" placeholder="e.g. No berbere, well-done tibs, less sugar...">
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-bottom:6px">
+          <span class="muted"><b>Quick Menu Tap:</b></span>
+          <div class="actions">
+            <button type="button" class="secondary" style="padding:4px 8px;font-size:11.5px" onclick="filterMenu('all')">All</button>
+            <button type="button" class="secondary" style="padding:4px 8px;font-size:11.5px" onclick="filterMenu('kitchen')">Kitchen/Café</button>
+            <button type="button" class="secondary" style="padding:4px 8px;font-size:11.5px" onclick="filterMenu('butchery')">Butchery</button>
+          </div>
+        </div>
+        <div class="menu-grid" id="quickMenu"></div>
+
+        <div class="actions">
+          <button type="button" class="ok" id="addOrderBtn">Send Order</button>
+          <button type="button" class="secondary" id="clearOrderForm">Clear</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <h3 style="margin:0">My Shift Orders</h3>
+          <span class="muted" id="waiterShiftTotal"></span>
+        </div>
+        <div id="waiterOrdersList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CHEF VIEW -->
+  <section id="view-chef" class="roleview hidden">
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h3 style="margin:0">Chef / Kitchen &amp; Café Queue</h3>
+          <p class="muted" style="margin:2px 0 0">Prepare incoming food and beverage orders and mark them ready.</p>
+        </div>
+        <span class="pill info" id="chefQueueCount">0 pending</span>
+      </div>
+      <div id="chefQueue"></div>
+    </div>
+  </section>
+
+  <!-- 3. BUTCHERY VIEW -->
+  <section id="view-butchery" class="roleview hidden">
+    <div class="grid2">
+      <div class="card">
+        <div class="section-title">
+          <div>
+            <h3 style="margin:0">Butchery Counter (ስጋ ቤት) Queue</h3>
+            <p class="muted" style="margin:2px 0 0">Handle raw meat, kurt, tibs, and dulet tickets.</p>
+          </div>
+          <span class="pill warn" id="butcheryQueueCount">0 pending</span>
+        </div>
+        <div id="butcheryQueue"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Butchery Weight / Kg Calculator</h3>
+        <p class="muted">Calculate exact price by weight in kilograms.</p>
+        <div class="formgrid">
+          <div><label>Price per Kg (ETB)</label><input id="bRateKg" type="number" value="1100" oninput="calcButcheryKg()"></div>
+          <div><label>Weight (Kg)</label><input id="bWeightKg" type="number" step="0.05" value="0.5" oninput="calcButcheryKg()"></div>
+        </div>
+        <div class="kpi" style="margin-bottom:10px">
+          <span>Calculated Price</span>
+          <b id="bCalcOut">ETB 550</b>
+          <small id="bCalcNote">0.5 kg × ETB 1,100/kg</small>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" onclick="setButcherWeight(0.25)">0.25 Kg</button>
+          <button type="button" class="secondary" onclick="setButcherWeight(0.5)">0.50 Kg</button>
+          <button type="button" class="secondary" onclick="setButcherWeight(1)">1.00 Kg</button>
+          <button type="button" class="secondary" onclick="setButcherWeight(1.5)">1.50 Kg</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CASHIER VIEW -->
+  <section id="view-cashier" class="roleview hidden">
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h3 style="margin:0">Cashier Billing, Table Checkout &amp; Verification</h3>
+          <p class="muted" style="margin:2px 0 0">Settle individual items or pay an entire table/room bill with payment reference tracking.</p>
+        </div>
+        <div class="actions">
+          <span class="pill ok" id="cashierCashSum">Cash: ETB 0</span>
+          <span class="pill info" id="cashierDigitalSum">Bank/Mobile: ETB 0</span>
+        </div>
+      </div>
+
+      <div class="formgrid" style="max-width:520px;margin-bottom:12px">
+        <div>
+          <label>Bank / Mobile Reference No.</label>
+          <input id="payRefInput" placeholder="e.g. FT26349... / Telebirr Txn ID">
+        </div>
+        <div>
+          <label>Filter Table or Waiter</label>
+          <input id="cashierTableSearch" placeholder="Search table or waiter..." oninput="renderCashierView()">
+        </div>
+      </div>
+
+      <h4 style="margin:8px 0">Open Tables (Grouped by Table / Room)</h4>
+      <div id="cashierGroupedTables"></div>
+
+      <h4 style="margin:16px 0 8px">Settled / Paid Items</h4>
+      <div id="cashierPaidList"></div>
+    </div>
+  </section>
+
+  <!-- 5. MANAGER VIEW -->
+  <section id="view-manager" class="roleview hidden">
+    <div class="card">
+      <div class="section-title">
+        <h3 style="margin:0">Manager Control &amp; Shift Verification Ledger</h3>
+        <div class="actions">
+          <select id="mgrDeptFilter" onchange="renderManagerLedger()">
+            <option value="">All Departments</option>
+            <option value="kitchen">Kitchen &amp; Café</option>
+            <option value="butchery">Butchery (ስጋ ቤት)</option>
+          </select>
+          <select id="mgrPayFilter" onchange="renderManagerLedger()">
+            <option value="">All Payment Statuses</option>
+            <option value="UNPAID">Unpaid</option>
+            <option value="Cash">Cash</option>
+            <option value="Bank/Mobile">Bank/Mobile</option>
+          </select>
+        </div>
+      </div>
+      <div id="staffBreakdown" style="margin-bottom:14px"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Table</th>
+              <th>Dept</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Net Total (ETB)</th>
+              <th>Waiter</th>
+              <th>Prep</th>
+              <th>Payment &amp; Ref</th>
+              <th>Controls</th>
+            </tr>
+          </thead>
+          <tbody id="managerTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Live Menu & Price Manager -->
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h3 style="margin:0">Menu &amp; Price Manager</h3>
+          <p class="muted" style="margin:2px 0 0">Add or remove menu items and update prices immediately.</p>
+        </div>
+      </div>
+      <div class="formgrid">
+        <div><label>Item Name</label><input id="mNewName" placeholder="e.g. Dulet / ዱለት"></div>
+        <div><label>Price (ETB)</label><input id="mNewPrice" type="number" min="0" step="1" placeholder="350"></div>
+        <div>
+          <label>Department</label>
+          <select id="mNewDept">
+            <option value="kitchen">Kitchen &amp; Café</option>
+            <option value="butchery">Butchery (ስጋ ቤት)</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:end">
+          <button type="button" class="ok" onclick="addMenuItem()">+ Add Item</button>
+        </div>
+      </div>
+      <div id="managerMenuList" class="menu-grid"></div>
+    </div>
+  </section>
+
+  <!-- 6. CEO VIEW -->
+  <section id="view-ceo" class="roleview hidden">
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h3 style="margin:0">Adotena Hotel — CEO Executive Summary</h3>
+          <p class="muted" style="margin:2px 0 0">Review revenue totals, department mix, discounts, backups, and archived shifts.</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" onclick="downloadJsonBackup()">Backup JSON</button>
+          <button type="button" class="gold" onclick="showShiftReport()">Full Shift Z-Report</button>
+        </div>
+      </div>
+      <div id="ceoSummaryCards" class="grid" style="margin-bottom:14px"></div>
+      <h4 style="margin:10px 0 6px">Closed Shifts Archive</h4>
+      <div id="closedShiftsList"></div>
+    </div>
+  </section>
+
+  <!-- Shift Report Box -->
+  <div class="card hidden" id="shiftReportCard">
+    <div class="section-title">
+      <h3 style="margin:0">Adotena Hotel — Shift Z-Report</h3>
+      <button type="button" class="secondary" onclick="document.getElementById('shiftReportCard').classList.add('hidden')">Hide</button>
+    </div>
+    <div id="shiftReportBody"></div>
+  </div>
+</main>
+
+<!-- PIN Modal -->
+<div id="pinModal" class="modal-backdrop hidden" onclick="if(event.target===this)closePinModal()">
+  <div class="modal-card">
+    <h3 style="margin-top:0" id="pinModalTitle">Enter Role PIN</h3>
+    <p class="muted" id="pinModalHint">Enter the PIN for this role.</p>
+    <div style="margin-bottom:12px">
+      <label>Role PIN</label>
+      <input id="pinInput" type="password" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter')confirmPin()">
+    </div>
+    <div class="actions" style="justify-content:flex-end">
+      <button type="button" class="secondary" onclick="closePinModal()">Cancel</button>
+      <button type="button" class="ok" onclick="confirmPin()">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<!-- Receipt Modal -->
+<div id="receiptModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeReceiptModal()">
+  <div class="modal-card">
+    <div id="receiptModalBody"></div>
+    <div class="actions no-print" style="margin-top:14px;justify-content:flex-end">
+      <button type="button" class="secondary" onclick="closeReceiptModal()">Close</button>
+      <button type="button" class="gold" onclick="printReceiptModal()">Print Receipt</button>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" class="hidden"></div>
+
+<!-- =========================================================================
+     ADOTENA HOTEL CONFIGURATION
+     Populate FIREBASE_CONFIG to enable live multi-device Firestore sync.
+     Leave apiKey blank ("") to run locally via browser localStorage.
+     ========================================================================= -->
+<script type="module">
+export const FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+
+const FIRESTORE_COLLECTION = "pos_shifts";
+const FIRESTORE_DOC_ID = "adotena_hotel";
+
+window.__POS_CLOUD__ = { enabled: false, db: null, docRef: null };
+
+if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
+  try {
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    const { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, onSnapshot } =
+      await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const db = initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
+    const docRef = doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID);
+    window.__POS_CLOUD__ = { enabled: true, db, docRef, setDoc };
+
+    const badge = document.getElementById("syncBadge");
+    if (badge) {
+      badge.textContent = "Cloud Live Sync (Adotena)";
+      badge.className = "pill ok";
+    }
+
+    onSnapshot(docRef, (snap) => {
+      if (snap.exists() && typeof window.__APPLY_REMOTE_STATE__ === "function") {
+        window.__APPLY_REMOTE_STATE__(snap.data());
+      }
+    });
+  } catch (err) {
+    console.warn("Firebase fallback to localStorage:", err);
+  }
+}
+</script>
+
+<script>
+const STORAGE_KEY = "adotena_hotel_pos_v3";
+const ROLE_PINS = {
+  waiter: "1111",
+  chef: "2222",
+  butchery: "3333",
+  cashier: "4444",
+  manager: "5555",
+  ceo: "9999"
+};
+
+const ROLE_META = [
+  { key: "waiter", label: "Waiter (አስተናጋጅ)" },
+  { key: "chef", label: "Chef (ሼፍ)" },
+  { key: "butchery", label: "Butchery (ስጋ ቤት)" },
+  { key: "cashier", label: "Cashier (ካሸር)" },
+  { key: "manager", label: "Manager (ማኔጀር)" },
+  { key: "ceo", label: "CEO / Admin" }
+];
+
+const DEFAULT_MENU = [
+  { name: "Macchiato / ማኪያቶ", price: 65, dept: "kitchen" },
+  { name: "Coffee / ቡና", price: 45, dept: "kitchen" },
+  { name: "Tea / ሻይ", price: 35, dept: "kitchen" },
+  { name: "Firfir / ፍርፍር", price: 180, dept: "kitchen" },
+  { name: "Beyaynet / በያይነት", price: 210, dept: "kitchen" },
+  { name: "Raw Meat (kg) / ጥሬ ስጋ", price: 1100, dept: "butchery" },
+  { name: "Kurt / ቁርጥ ስጋ", price: 650, dept: "butchery" },
+  { name: "Tibs / ጥብስ", price: 550, dept: "butchery" },
+  { name: "Dulet / ዱለት", price: 350, dept: "butchery" }
+];
+
+let state = loadState();
+let currentRole = "waiter";
+let pinRequired = true;
+let pendingRole = null;
+let menuFilter = "all";
+
+function defaultState() {
+  return {
+    shiftOpenedAt: new Date().toISOString(),
+    menu: [...DEFAULT_MENU],
+    orders: [],
+    closedShifts: []
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return {
+      ...defaultState(),
+      ...parsed,
+      menu: Array.isArray(parsed.menu) && parsed.menu.length ? parsed.menu : [...DEFAULT_MENU]
+    };
+  } catch {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (window.__POS_CLOUD__?.enabled && window.__POS_CLOUD__?.docRef && window.__POS_CLOUD__?.setDoc) {
+    window.__POS_CLOUD__.setDoc(window.__POS_CLOUD__.docRef, state, { merge: true }).catch(err => {
+      console.error("Cloud save error:", err);
+    });
+  }
+}
+
+window.__APPLY_REMOTE_STATE__ = function(remoteData) {
+  if (!remoteData || !Array.isArray(remoteData.orders)) return;
+  state = {
+    ...defaultState(),
+    ...remoteData,
+    menu: Array.isArray(remoteData.menu) && remoteData.menu.length ? remoteData.menu : state.menu
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderAll();
+};
+
+const money = n => "ETB " + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function renderRoleBar() {
+  const bar = document.getElementById("roleBar");
+  bar.innerHTML = ROLE_META.map((r, i) => `
+    <button type="button" class="rolebtn ${i === 0 ? "active" : ""}" data-role="${r.key}">${esc(r.label)}</button>
+  `).join("");
+  bar.querySelectorAll(".rolebtn").forEach(b => b.addEventListener("click", () => requestRoleSwitch(b.dataset.role)));
+}
+
+function applyRoleSwitch(role) {
+  currentRole = role;
+  document.querySelectorAll(".rolebtn").forEach(b => b.classList.toggle("active", b.dataset.role === role));
+  document.querySelectorAll(".roleview").forEach(v => v.classList.add("hidden"));
+  const target = document.getElementById("view-" + role);
+  if (target) target.classList.remove("hidden");
+  const meta = ROLE_META.find(x => x.key === role);
+  document.getElementById("activeRoleBadge").textContent = "Role: " + (meta ? meta.label : role);
+  renderAll();
+}
+
+function requestRoleSwitch(role) {
+  if (!pinRequired || role === currentRole) {
+    applyRoleSwitch(role);
+    return;
+  }
+  pendingRole = role;
+  document.getElementById("pinModalTitle").textContent = `Adotena Hotel — PIN (${role.toUpperCase()})`;
+  document.getElementById("pinModalHint").textContent = "Enter the PIN for this role.";
+  document.getElementById("pinInput").value = "";
+  document.getElementById("pinModal").classList.remove("hidden");
+  setTimeout(() => document.getElementById("pinInput").focus(), 50);
+}
+
+window.closePinModal = function() {
+  pendingRole = null;
+  document.getElementById("pinModal").classList.add("hidden");
+};
+
+window.confirmPin = function() {
+  if (!pendingRole) return;
+  const entered = (document.getElementById("pinInput").value || "").trim();
+  const expected = ROLE_PINS[pendingRole];
+  if (entered !== expected) {
+    return alert("Incorrect PIN.");
+  }
+  const nextRole = pendingRole;
+  closePinModal();
+  applyRoleSwitch(nextRole);
+};
+
+document.getElementById("togglePinBtn").onclick = () => {
+  pinRequired = !pinRequired;
+  document.getElementById("togglePinBtn").textContent = "PIN Lock: " + (pinRequired ? "ON" : "OFF");
+};
+
+window.updateLinePreview = function() {
+  const q = Number(document.getElementById("wQty").value || 0);
+  const p = Number(document.getElementById("wPrice").value || 0);
+  document.getElementById("liveLineTotal").textContent = "Line Total: " + money(q * p);
+};
+
+window.filterMenu = function(dept) {
+  menuFilter = dept;
+  renderQuickMenu();
+};
+
+function renderQuickMenu() {
+  const box = document.getElementById("quickMenu");
+  const list = state.menu.map((m, idx) => ({ ...m, idx })).filter(m => menuFilter === "all" || m.dept === menuFilter);
+  box.innerHTML = list.map(m => `
+    <button type="button" class="menu-item" onclick="pickMenu(${m.idx})">
+      <div>
+        <b>${esc(m.name)}</b><br>
+        <small>${m.dept === "butchery" ? "Butchery" : "Kitchen/Café"}</small>
+      </div>
+      <span class="price">${money(m.price)}</span>
+    </button>
+  `).join("");
+}
+
+window.pickMenu = function(idx) {
+  const m = state.menu[idx];
+  if (!m) return;
+  document.getElementById("wDept").value = m.dept;
+  document.getElementById("wItem").value = m.name;
+  document.getElementById("wPrice").value = m.price;
+  updateLinePreview();
+};
+
+document.getElementById("clearOrderForm").onclick = () => {
+  document.getElementById("wItem").value = "";
+  document.getElementById("wPrice").value = "";
+  document.getElementById("wQty").value = "1";
+  document.getElementById("wNote").value = "";
+  updateLinePreview();
+};
+
+document.getElementById("addOrderBtn").onclick = () => {
+  const waiter = (document.getElementById("wName").value || "Waiter").trim();
+  const table = (document.getElementById("wTable").value || "Table 01").trim();
+  const dept = document.getElementById("wDept").value;
+  const item = document.getElementById("wItem").value.trim();
+  const qty = Number(document.getElementById("wQty").value || 0);
+  const price = Number(document.getElementById("wPrice").value || 0);
+  const note = (document.getElementById("wNote").value || "").trim();
+
+  if (!item || qty <= 0 || price < 0) {
+    return alert("Please enter a valid item name, quantity, and unit price.");
+  }
+
+  const gross = Number((qty * price).toFixed(2));
+  state.orders.push({
+    id: "ADT-" + Date.now().toString().slice(-6) + "-" + Math.floor(Math.random() * 90 + 10),
+    created: new Date().toISOString(),
+    waiter,
+    table,
+    dept,
+    item,
+    qty,
+    price,
+    note,
+    gross,
+    discount: 0,
+    total: gross,
+    prepStatus: "PENDING",
+    payStatus: "UNPAID",
+    payMethod: null,
+    payRef: ""
+  });
+
+  saveState();
+  document.getElementById("wItem").value = "";
+  document.getElementById("wPrice").value = "";
+  document.getElementById("wQty").value = "1";
+  document.getElementById("wNote").value = "";
+  updateLinePreview();
+  renderAll();
+};
+
+window.markReady = function(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  o.prepStatus = "READY";
+  saveState();
+  renderAll();
+};
+
+window.payOrder = function(id, method) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const refVal = (document.getElementById("payRefInput")?.value || "").trim();
+  if (method === "Bank/Mobile" && !refVal) {
+    const promptRef = prompt("Enter Bank or Mobile (Telebirr) Reference No.:", "");
+    if (promptRef === null) return;
+    o.payRef = promptRef.trim() || "REF-NO-ENTRY";
+  } else {
+    o.payRef = method === "Bank/Mobile" ? refVal : "CASH";
+  }
+  o.payStatus = "PAID";
+  o.payMethod = method;
+  o.paidAt = new Date().toISOString();
+  saveState();
+  renderAll();
+};
+
+window.payEntireTable = function(tableName, method) {
+  const tableOrders = state.orders.filter(o => o.table === tableName && o.payStatus !== "PAID");
+  if (!tableOrders.length) return;
+  const sum = tableOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+  if (!confirm(`Settle full bill for ${tableName} (${money(sum)}) via ${method}?`)) return;
+
+  let refToUse = "CASH";
+  if (method === "Bank/Mobile") {
+    const refVal = (document.getElementById("payRefInput")?.value || "").trim();
+    if (refVal) {
+      refToUse = refVal;
+    } else {
+      const promptRef = prompt(`Enter Bank/Mobile reference for ${tableName}:`, "");
+      if (promptRef === null) return;
+      refToUse = promptRef.trim() || "REF-NO-ENTRY";
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  tableOrders.forEach(o => {
+    o.payStatus = "PAID";
+    o.payMethod = method;
+    o.payRef = refToUse;
+    o.paidAt = nowIso;
+  });
+  saveState();
+  renderAll();
+};
+
+window.openTableReceipt = function(tableName, onlyUnpaid) {
+  const items = state.orders.filter(o => o.table === tableName && (!onlyUnpaid || o.payStatus !== "PAID"));
+  if (!items.length) return alert("No items found for this table.");
+  const total = items.reduce((s, o) => s + Number(o.total || 0), 0);
+  const disc = items.reduce((s, o) => s + Number(o.discount || 0), 0);
+  const waiters = [...new Set(items.map(o => o.waiter))].join(", ");
+
+  document.getElementById("receiptModalBody").innerHTML = `
+    <div class="receipt-box">
+      <div style="text-align:center;border-bottom:1px dashed #64748b;padding-bottom:8px;margin-bottom:8px">
+        <b style="font-size:15px">ADOTENA HOTEL</b><br>
+        <span>Café, Restaurant &amp; Butchery</span><br>
+        <small>${new Date().toLocaleString()}</small>
+      </div>
+      <div><b>Table / Room:</b> ${esc(tableName)}</div>
+      <div><b>Waiter:</b> ${esc(waiters)}</div>
+      <div style="border-top:1px dashed #64748b;border-bottom:1px dashed #64748b;margin:8px 0;padding:6px 0">
+        ${items.map(o => `
+          <div style="display:flex;justify-content:space-between;margin:3px 0">
+            <span>${esc(o.item)} × ${o.qty}</span>
+            <b>${money(o.total)}</b>
+          </div>
+        `).join("")}
+      </div>
+      ${disc > 0 ? `<div style="display:flex;justify-content:space-between"><span>Discount:</span><span>-${money(disc)}</span></div>` : ""}
+      <div style="display:flex;justify-content:space-between;font-size:14px;margin-top:4px">
+        <b>TOTAL DUE:</b>
+        <b>${money(total)}</b>
+      </div>
+      <div style="text-align:center;margin-top:10px;font-size:11px">Thank you for visiting Adotena Hotel.</div>
+    </div>
+  `;
+  document.getElementById("receiptModal").classList.remove("hidden");
+};
+
+window.closeReceiptModal = function() {
+  document.getElementById("receiptModal").classList.add("hidden");
+};
+
+window.printReceiptModal = function() {
+  const area = document.getElementById("printArea");
+  area.innerHTML = document.getElementById("receiptModalBody").innerHTML;
+  area.classList.remove("hidden");
+  window.print();
+  setTimeout(() => {
+    area.classList.add("hidden");
+    area.innerHTML = "";
+  }, 300);
+};
+
+window.applyDiscount = function(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const raw = prompt(`Discount amount in ETB for "${o.item}" (current: ${o.discount || 0}):`, String(o.discount || 0));
+  if (raw === null) return;
+  const disc = Math.max(0, Math.min(Number(o.gross || o.total || 0), Number(raw || 0)));
+  o.gross = Number(o.gross || o.total || 0);
+  o.discount = disc;
+  o.total = Number((o.gross - disc).toFixed(2));
+  saveState();
+  renderAll();
+};
+
+window.voidOrder = function(id) {
+  if (!confirm("Void and remove this order item?")) return;
+  state.orders = state.orders.filter(x => x.id !== id);
+  saveState();
+  renderAll();
+};
+
+window.calcButcheryKg = function() {
+  const rate = Math.max(0, Number(document.getElementById("bRateKg")?.value || 0));
+  const wt = Math.max(0, Number(document.getElementById("bWeightKg")?.value || 0));
+  const total = rate * wt;
+  if (document.getElementById("bCalcOut")) {
+    document.getElementById("bCalcOut").textContent = money(total);
+    document.getElementById("bCalcNote").textContent = `${wt} kg × ${money(rate)}/kg`;
+  }
+};
+window.setButcherWeight = function(w) {
+  document.getElementById("bWeightKg").value = w;
+  calcButcheryKg();
+};
+
+window.addMenuItem = function() {
+  const name = (document.getElementById("mNewName").value || "").trim();
+  const price = Number(document.getElementById("mNewPrice").value || 0);
+  const dept = document.getElementById("mNewDept").value;
+  if (!name || price <= 0) return alert("Enter an item name and price greater than 0.");
+  state.menu.push({ name, price, dept });
+  saveState();
+  document.getElementById("mNewName").value = "";
+  document.getElementById("mNewPrice").value = "";
+  renderAll();
+};
+
+window.removeMenuItem = function(idx) {
+  if (!confirm("Remove this menu item?")) return;
+  state.menu.splice(idx, 1);
+  saveState();
+  renderAll();
+};
+
+function renderManagerMenu() {
+  const box = document.getElementById("managerMenuList");
+  if (!box) return;
+  box.innerHTML = state.menu.map((m, idx) => `
+    <div class="menu-item">
+      <div>
+        <b>${esc(m.name)}</b><br>
+        <small>${m.dept === "butchery" ? "Butchery" : "Kitchen/Café"} • ${money(m.price)}</small>
+      </div>
+      <button type="button" class="bad" style="padding:3px 7px;font-size:11px" onclick="removeMenuItem(${idx})">Remove</button>
+    </div>
+  `).join("");
+}
+
+function renderKPIs() {
+  const paidOrders = state.orders.filter(o => o.payStatus === "PAID");
+  const openOrders = state.orders.filter(o => o.payStatus !== "PAID");
+  const paidSum = paidOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+  const openSum = openOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+
+  const butcheryOrders = state.orders.filter(o => o.dept === "butchery");
+  const kitchenOrders = state.orders.filter(o => o.dept !== "butchery");
+  const butcherySum = butcheryOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+  const kitchenSum = kitchenOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+
+  document.getElementById("kpiPaid").textContent = money(paidSum);
+  document.getElementById("kpiPaidCount").textContent = `${paidOrders.length} paid items`;
+  document.getElementById("kpiOpen").textContent = money(openSum);
+  document.getElementById("kpiOpenCount").textContent = `${openOrders.length} unpaid items`;
+  document.getElementById("kpiButchery").textContent = money(butcherySum);
+  document.getElementById("kpiButcheryCount").textContent = `${butcheryOrders.length} butchery items`;
+  document.getElementById("kpiKitchen").textContent = money(kitchenSum);
+  document.getElementById("kpiKitchenCount").textContent = `${kitchenOrders.length} kitchen/café items`;
+
+  const cashSum = paidOrders.filter(o => o.payMethod === "Cash").reduce((s, o) => s + Number(o.total || 0), 0);
+  const digitalSum = paidOrders.filter(o => o.payMethod === "Bank/Mobile").reduce((s, o) => s + Number(o.total || 0), 0);
+  document.getElementById("cashierCashSum").textContent = "Cash: " + money(cashSum);
+  document.getElementById("cashierDigitalSum").textContent = "Bank/Mobile: " + money(digitalSum);
+}
+
+function renderWaiterView() {
+  const wName = (document.getElementById("wName").value || "").trim();
+  const mine = state.orders.filter(o => !wName || o.waiter === wName).slice().reverse();
+  const sum = mine.reduce((s, o) => s + Number(o.total || 0), 0);
+  document.getElementById("waiterShiftTotal").textContent = `Total: ${money(sum)} (${mine.length} items)`;
+
+  document.getElementById("waiterOrdersList").innerHTML = mine.map(o => `
+    <div class="ticket">
+      <div class="ticket-head">
+        <div>
+          <b>${esc(o.table)}</b> • ${esc(o.item)} × ${o.qty} = <b>${money(o.total)}</b>
+          ${Number(o.discount || 0) > 0 ? `<span class="pill warn">Disc -${money(o.discount)}</span>` : ""}
+          <div class="muted">${o.dept === "butchery" ? "Butchery" : "Kitchen/Café"} • Waiter: ${esc(o.waiter)} • ${new Date(o.created).toLocaleTimeString()}</div>
+          ${o.note ? `<div class="muted">Note: ${esc(o.note)}</div>` : ""}
+        </div>
+        <div class="actions">
+          <span class="pill ${o.prepStatus === "READY" ? "ok" : "warn"}">${o.prepStatus}</span>
+          <span class="pill ${o.payStatus === "PAID" ? "ok" : "info"}">${o.payStatus === "PAID" ? "PAID (" + esc(o.payMethod) + ")" : "UNPAID"}</span>
+        </div>
+      </div>
+    </div>
+  `).join("") || '<p class="muted">No orders recorded yet.</p>';
+}
+
+function renderPrepQueue(dept, containerId, countId) {
+  const list = state.orders.filter(o => o.dept === dept);
+  const pending = list.filter(o => o.prepStatus !== "READY");
+  document.getElementById(countId).textContent = `${pending.length} pending / ${list.length} total`;
+
+  document.getElementById(containerId).innerHTML = list.slice().reverse().map(o => `
+    <div class="ticket">
+      <div class="ticket-head">
+        <div>
+          <b>${esc(o.table)} — ${esc(o.item)}</b> <span class="pill info">Qty/Kg: ${o.qty}</span>
+          <div class="muted">Waiter: ${esc(o.waiter)} • ${new Date(o.created).toLocaleTimeString()}</div>
+          ${o.note ? `<div style="margin-top:3px;color:#b45309;font-weight:600">Note: ${esc(o.note)}</div>` : ""}
+        </div>
+        <div class="actions">
+          ${o.prepStatus !== "READY"
+            ? `<button type="button" class="ok" onclick="markReady('${esc(o.id)}')">Mark Ready</button>`
+            : `<span class="pill ok">Ready</span>`}
+        </div>
+      </div>
+    </div>
+  `).join("") || '<p class="muted">No orders in queue.</p>';
+}
+
+function renderCashierView() {
+  const q = (document.getElementById("cashierTableSearch")?.value || "").trim().toLowerCase();
+  const unpaid = state.orders.filter(o => o.payStatus !== "PAID" && (!q || o.table.toLowerCase().includes(q) || o.waiter.toLowerCase().includes(q)));
+  const paid = state.orders.filter(o => o.payStatus === "PAID" && (!q || o.table.toLowerCase().includes(q) || o.waiter.toLowerCase().includes(q)));
+
+  const grouped = {};
+  unpaid.forEach(o => {
+    if (!grouped[o.table]) grouped[o.table] = [];
+    grouped[o.table].push(o);
+  });
+
+  const groupBox = document.getElementById("cashierGroupedTables");
+  const tableNames = Object.keys(grouped).sort();
+  if (!tableNames.length) {
+    groupBox.innerHTML = '<p class="muted">No unpaid tables.</p>';
+  } else {
+    groupBox.innerHTML = tableNames.map(tName => {
+      const items = grouped[tName];
+      const tableTotal = items.reduce((s, o) => s + Number(o.total || 0), 0);
+      return `
+        <div class="table-card">
+          <div class="section-title">
+            <div>
+              <b style="font-size:15px">${esc(tName)}</b> <span class="pill warn">${items.length} unpaid item(s)</span>
+              <div class="muted">Table Total: <b style="color:var(--navy);font-size:14px">${money(tableTotal)}</b></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="secondary" onclick="openTableReceipt('${esc(tName)}', true)">Bill / Receipt</button>
+              <button type="button" class="ok" onclick="payEntireTable('${esc(tName)}','Cash')">Pay All Cash</button>
+              <button type="button" class="gold" onclick="payEntireTable('${esc(tName)}','Bank/Mobile')">Pay All Bank/Mobile</button>
+            </div>
+          </div>
+          ${items.map(o => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px dashed var(--line);gap:8px;flex-wrap:wrap">
+              <span>${esc(o.item)} × ${o.qty} (${o.dept === "butchery" ? "Butchery" : "Kitchen/Café"}) — <b>${money(o.total)}</b></span>
+              <div class="actions" style="gap:5px">
+                <button type="button" class="secondary" style="padding:3px 8px;font-size:11.5px" onclick="payOrder('${esc(o.id)}','Cash')">Cash</button>
+                <button type="button" class="secondary" style="padding:3px 8px;font-size:11.5px" onclick="payOrder('${esc(o.id)}','Bank/Mobile')">Bank/Mobile</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }).join("");
+  }
+
+  document.getElementById("cashierPaidList").innerHTML = paid.slice().reverse().slice(0, 12).map(o => `
+    <div class="ticket">
+      <div class="ticket-head">
+        <div>
+          <b>${esc(o.table)}</b> • ${esc(o.item)} × ${o.qty} = <b>${money(o.total)}</b>
+          <div class="muted">${o.dept === "butchery" ? "Butchery" : "Kitchen/Café"} • Waiter: ${esc(o.waiter)}</div>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" style="padding:4px 8px;font-size:11.5px" onclick="openTableReceipt('${esc(o.table)}', false)">Receipt</button>
+          <span class="pill ok">Paid via ${esc(o.payMethod)}${o.payRef && o.payRef !== "CASH" ? " · Ref: " + esc(o.payRef) : ""}</span>
+        </div>
+      </div>
+    </div>
+  `).join("") || '<p class="muted">No paid items yet.</p>';
+}
+
+function renderManagerLedger() {
+  const deptF = document.getElementById("mgrDeptFilter").value;
+  const payF = document.getElementById("mgrPayFilter").value;
+
+  const filtered = state.orders.filter(o => {
+    if (deptF && o.dept !== deptF) return false;
+    if (payF === "UNPAID" && o.payStatus === "PAID") return false;
+    if ((payF === "Cash" || payF === "Bank/Mobile") && (o.payStatus !== "PAID" || o.payMethod !== payF)) return false;
+    return true;
+  }).slice().reverse();
+
+  const byWaiter = {};
+  state.orders.forEach(o => {
+    const k = o.waiter || "Waiter";
+    if (!byWaiter[k]) byWaiter[k] = { count: 0, total: 0, paid: 0 };
+    byWaiter[k].count += 1;
+    byWaiter[k].total += Number(o.total || 0);
+    if (o.payStatus === "PAID") byWaiter[k].paid += Number(o.total || 0);
+  });
+
+  document.getElementById("staffBreakdown").innerHTML = `
+    <div class="grid">
+      ${Object.entries(byWaiter).map(([w, s]) => `
+        <div class="kpi">
+          <span>${esc(w)}</span>
+          <b>${money(s.total)}</b>
+          <small>${s.count} orders • Paid: ${money(s.paid)}</small>
+        </div>
+      `).join("") || '<div class="muted">No staff orders yet.</div>'}
+    </div>
+  `;
+
+  document.getElementById("managerTableBody").innerHTML = filtered.map(o => `
+    <tr>
+      <td>${new Date(o.created).toLocaleTimeString()}</td>
+      <td><b>${esc(o.table)}</b></td>
+      <td>${o.dept === "butchery" ? "Butchery" : "Kitchen/Café"}</td>
+      <td>${esc(o.item)}${o.note ? `<br><span class="muted">Note: ${esc(o.note)}</span>` : ""}</td>
+      <td>${o.qty}</td>
+      <td><b>${money(o.total)}</b>${Number(o.discount || 0) > 0 ? `<br><span class="muted">Disc: -${money(o.discount)}</span>` : ""}</td>
+      <td>${esc(o.waiter)}</td>
+      <td><span class="pill ${o.prepStatus === "READY" ? "ok" : "warn"}">${esc(o.prepStatus)}</span></td>
+      <td>${o.payStatus === "PAID"
+        ? `<span class="pill ok">${esc(o.payMethod)}</span>${o.payRef && o.payRef !== "CASH" ? `<br><span class="muted">Ref: ${esc(o.payRef)}</span>` : ""}`
+        : `<span class="pill bad">UNPAID</span>`}</td>
+      <td>
+        <div class="actions" style="gap:4px">
+          <button type="button" class="secondary" style="padding:4px 8px;font-size:12px" onclick="applyDiscount('${esc(o.id)}')">Disc</button>
+          <button type="button" class="bad" style="padding:4px 8px;font-size:12px" onclick="voidOrder('${esc(o.id)}')">Void</button>
+        </div>
+      </td>
+    </tr>
+  `).join("") || '<tr><td colspan="10" class="muted" style="text-align:center">No matching records.</td></tr>';
+
+  renderManagerMenu();
+}
+
+function renderCEOView() {
+  const totalAll = state.orders.reduce((s, o) => s + Number(o.total || 0), 0);
+  const paidAll = state.orders.filter(o => o.payStatus === "PAID").reduce((s, o) => s + Number(o.total || 0), 0);
+  const discAll = state.orders.reduce((s, o) => s + Number(o.discount || 0), 0);
+  const butcheryAll = state.orders.filter(o => o.dept === "butchery").reduce((s, o) => s + Number(o.total || 0), 0);
+
+  document.getElementById("ceoSummaryCards").innerHTML = `
+    <div class="kpi"><span>Net Orders</span><b>${money(totalAll)}</b><small>${state.orders.length} items</small></div>
+    <div class="kpi"><span>Collected Revenue</span><b>${money(paidAll)}</b><small>Cash + Bank/Mobile</small></div>
+    <div class="kpi"><span>Discounts Given</span><b>${money(discAll)}</b><small>Approved adjustments</small></div>
+    <div class="kpi"><span>Butchery Share</span><b>${money(butcheryAll)}</b><small>Butchery department</small></div>
+  `;
+
+  document.getElementById("closedShiftsList").innerHTML = state.closedShifts.slice().reverse().map(sh => `
+    <div class="ticket">
+      <div class="ticket-head">
+        <div>
+          <b>Shift Closed: ${new Date(sh.closedAt).toLocaleString()}</b>
+          <div class="muted">Collected: <b>${money(sh.paidTotal)}</b> • Cash: ${money(sh.cashTotal)} • Bank/Mobile: ${money(sh.digitalTotal)} • Butchery: ${money(sh.butcheryTotal)} • Orders: ${sh.orderCount}</div>
+        </div>
+      </div>
+    </div>
+  `).join("") || '<p class="muted">No closed shifts archived yet.</p>';
+}
+
+function buildShiftReportHtml() {
+  const paidOrders = state.orders.filter(o => o.payStatus === "PAID");
+  const cashTotal = paidOrders.filter(o => o.payMethod === "Cash").reduce((s, o) => s + Number(o.total || 0), 0);
+  const digitalTotal = paidOrders.filter(o => o.payMethod === "Bank/Mobile").reduce((s, o) => s + Number(o.total || 0), 0);
+  const paidTotal = cashTotal + digitalTotal;
+  const unpaidTotal = state.orders.filter(o => o.payStatus !== "PAID").reduce((s, o) => s + Number(o.total || 0), 0);
+  const butcheryTotal = state.orders.filter(o => o.dept === "butchery").reduce((s, o) => s + Number(o.total || 0), 0);
+  const kitchenTotal = state.orders.filter(o => o.dept !== "butchery").reduce((s, o) => s + Number(o.total || 0), 0);
+
+  return `
+    <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px">
+      <div style="font-size:11px;font-weight:800;color:#1d4ed8">ADOTENA HOTEL — SHIFT Z-REPORT</div>
+      <h3 style="margin:2px 0">Adotena Hotel Shift Summary</h3>
+      <div class="muted">Opened: ${new Date(state.shiftOpenedAt).toLocaleString()} • Generated: ${new Date().toLocaleString()}</div>
+    </div>
+    <div class="grid" style="margin-bottom:12px">
+      <div class="kpi"><span>Total Paid</span><b>${money(paidTotal)}</b><small>${paidOrders.length} paid items</small></div>
+      <div class="kpi"><span>Cash</span><b>${money(cashTotal)}</b><small>Physical cash</small></div>
+      <div class="kpi"><span>Bank / Mobile</span><b>${money(digitalTotal)}</b><small>Bank / Telebirr</small></div>
+      <div class="kpi"><span>Unpaid</span><b>${money(unpaidTotal)}</b><small>Open balance</small></div>
+      <div class="kpi"><span>Butchery</span><b>${money(butcheryTotal)}</b><small>Butchery orders</small></div>
+      <div class="kpi"><span>Kitchen &amp; Café</span><b>${money(kitchenTotal)}</b><small>Kitchen/Café orders</small></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Table</th><th>Dept</th><th>Item</th><th>Qty</th><th>Total</th><th>Waiter</th><th>Payment &amp; Ref</th></tr></thead>
+        <tbody>
+          ${state.orders.map(o => `
+            <tr>
+              <td>${esc(o.table)}</td>
+              <td>${o.dept === "butchery" ? "Butchery" : "Kitchen/Café"}</td>
+              <td>${esc(o.item)}</td>
+              <td>${o.qty}</td>
+              <td><b>${money(o.total)}</b></td>
+              <td>${esc(o.waiter)}</td>
+              <td>${o.payStatus === "PAID" ? esc(o.payMethod) + (o.payRef && o.payRef !== "CASH" ? " (" + esc(o.payRef) + ")" : "") : "UNPAID"}</td>
+            </tr>
+          `).join("") || '<tr><td colspan="7" class="muted">No orders in current shift.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+window.showShiftReport = function() {
+  const card = document.getElementById("shiftReportCard");
+  document.getElementById("shiftReportBody").innerHTML = buildShiftReportHtml();
+  card.classList.remove("hidden");
+  card.scrollIntoView({ behavior: "smooth" });
+};
+
+document.getElementById("shiftReportBtn").onclick = showShiftReport;
+
+document.getElementById("exportCsvBtn").onclick = () => {
+  const headers = ["OrderID", "Created", "Table", "Department", "Item", "Qty", "UnitPrice", "Discount", "NetTotal", "Waiter", "PrepStatus", "PayStatus", "PayMethod", "PayRef"];
+  const rows = state.orders.map(o => [
+    o.id, o.created, o.table, o.dept, o.item, o.qty, o.price, o.discount || 0, o.total, o.waiter, o.prepStatus, o.payStatus, o.payMethod || "", o.payRef || ""
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "adotena_hotel_shift_report.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+window.downloadJsonBackup = function() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "adotena_hotel_backup.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+document.getElementById("closeShiftBtn").onclick = () => {
+  if (!state.orders.length) {
+    return alert("No active orders in current shift to close.");
+  }
+  if (!confirm("Close and archive the current shift and start a new shift?")) {
+    return;
+  }
+  const paidOrders = state.orders.filter(o => o.payStatus === "PAID");
+  const cashTotal = paidOrders.filter(o => o.payMethod === "Cash").reduce((s, o) => s + Number(o.total || 0), 0);
+  const digitalTotal = paidOrders.filter(o => o.payMethod === "Bank/Mobile").reduce((s, o) => s + Number(o.total || 0), 0);
+  const butcheryTotal = state.orders.filter(o => o.dept === "butchery").reduce((s, o) => s + Number(o.total || 0), 0);
+
+  state.closedShifts.push({
+    closedAt: new Date().toISOString(),
+    orderCount: state.orders.length,
+    paidTotal: cashTotal + digitalTotal,
+    cashTotal,
+    digitalTotal,
+    butcheryTotal
+  });
+
+  state.orders = [];
+  state.shiftOpenedAt = new Date().toISOString();
+  saveState();
+  renderAll();
+  alert("Shift closed and archived.");
+};
+
+document.getElementById("resetDemoBtn").onclick = () => {
+  if (!confirm("Reset all active orders for today?")) return;
+  state.orders = [];
+  state.shiftOpenedAt = new Date().toISOString();
+  saveState();
+  renderAll();
+};
+
+document.getElementById("printBtn").onclick = () => {
+  const area = document.getElementById("printArea");
+  area.innerHTML = buildShiftReportHtml();
+  area.classList.remove("hidden");
+  window.print();
+  setTimeout(() => {
+    area.classList.add("hidden");
+    area.innerHTML = "";
+  }, 300);
+};
+
+function renderAll() {
+  document.getElementById("clockNow").textContent = "Adotena Hotel • " + new Date().toLocaleString();
+  renderQuickMenu();
+  renderKPIs();
+  renderWaiterView();
+  renderPrepQueue("kitchen", "chefQueue", "chefQueueCount");
+  renderPrepQueue("butchery", "butcheryQueue", "butcheryQueueCount");
+  renderCashierView();
+  renderManagerLedger();
+  renderCEOView();
+}
+
+renderRoleBar();
+calcButcheryKg();
+renderAll();
+</script>
+</body>
+</html>
