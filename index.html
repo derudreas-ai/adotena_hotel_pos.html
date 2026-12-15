@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adotena Hotel — POS, Shift Ledger &amp; Verification Hub</title>
 <link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0f172a">
 <style>
   :root{
     --navy:#0f172a;--slate:#1e293b;--brand:#1d4ed8;--brand-2:#0ea5e9;
@@ -24,14 +25,14 @@
   }
   header h1{margin:0;font-size:18px;letter-spacing:.2px}
   header small{opacity:.88;display:block;font-size:12px}
-  main{max-width:1360px;margin:18px auto;padding:0 14px 72px}
+  main{max-width:1380px;margin:18px auto;padding:0 14px 72px}
   .card{
     background:var(--card);border:1px solid var(--line);border-radius:12px;
     padding:16px;box-shadow:0 2px 10px rgba(15,23,42,.04);margin-bottom:14px
   }
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px}
   .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:14px}
-  .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+  .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:12px}
   .kpi{
     padding:14px;border-radius:10px;background:#f8fafc;border:1px solid var(--line);
     border-left:4px solid var(--brand)
@@ -74,12 +75,14 @@
     text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:5px
   }
   .menu-item:hover{border-color:var(--brand);background:#f8fafc}
+  .menu-item.soldout{opacity:.55;background:#fef2f2;border-color:#fecaca}
   .menu-item b{font-size:12.5px;color:var(--ink)}
   .menu-item small{font-size:11px;color:var(--muted)}
   .menu-item .price{font-weight:800;color:var(--brand);font-size:13px}
   .ticket{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:#fff}
   .ticket-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px dashed var(--line);padding-bottom:8px;margin-bottom:6px}
   .table-card{border:1px solid #bfdbfe;border-left:5px solid var(--brand);border-radius:10px;padding:13px;margin-bottom:12px;background:#f8fafc}
+  .cart-box{border:1px solid #cbd5e1;border-radius:10px;padding:10px;background:#f8fafc;margin-bottom:12px}
   table{width:100%;border-collapse:collapse;font-size:13px}
   th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   th{background:#f1f5f9;color:var(--navy);font-size:11.5px;text-transform:uppercase}
@@ -100,7 +103,7 @@
 <header>
   <div>
     <h1>Adotena Hotel — POS &amp; Shift Verification Hub</h1>
-    <small id="shiftBanner">Structured Shift Ledger • Table Billing • Butchery Kg Calc • PIN &amp; Cloud Ready</small>
+    <small id="shiftBanner">Sorted Shift Ledger • Table Cart &amp; Billing • Butchery Kg Calc • PWA &amp; Firestore Sync</small>
   </div>
   <div class="actions">
     <span class="pill ok" id="syncBadge">Local Mode (Offline Ready)</span>
@@ -141,7 +144,7 @@
     <div class="grid2">
       <div class="card">
         <div class="section-title">
-          <h3 style="margin:0">New Order Entry — Waiter (አስተናጋጅ)</h3>
+          <h3 style="margin:0">New Order &amp; Table Cart — Waiter (አስተናጋጅ)</h3>
           <span class="pill info" id="liveLineTotal">Line Total: ETB 0</span>
         </div>
         <div class="formgrid">
@@ -179,7 +182,7 @@
         </div>
 
         <div class="section-title" style="margin-bottom:6px">
-          <span class="muted"><b>Quick Menu Tap:</b></span>
+          <span class="muted"><b>Quick Menu Tap (adds to Table Cart):</b></span>
           <div class="actions">
             <button type="button" class="secondary" style="padding:4px 8px;font-size:11.5px" onclick="filterMenu('all')">All</button>
             <button type="button" class="secondary" style="padding:4px 8px;font-size:11.5px" onclick="filterMenu('kitchen')">Kitchen/Café</button>
@@ -189,15 +192,24 @@
         </div>
         <div class="menu-grid" id="quickMenu"></div>
 
-        <div class="actions">
-          <button type="button" class="ok" id="addOrderBtn">Send Order</button>
+        <div class="actions" style="margin-bottom:12px">
+          <button type="button" class="secondary" id="addToCartBtn">+ Add Line to Cart</button>
+          <button type="button" class="ok" id="addOrderBtn">Send Immediately</button>
           <button type="button" class="secondary" id="clearOrderForm">Clear</button>
+        </div>
+
+        <div class="cart-box">
+          <div class="section-title" style="margin-bottom:6px">
+            <b style="font-size:13px">Batch Table Cart (<span id="cartCount">0</span> lines)</b>
+            <button type="button" class="ok" style="padding:5px 10px;font-size:12px" onclick="sendCartOrders()">Send All to Depts</button>
+          </div>
+          <div id="waiterCartList"><span class="muted">Tap menu items or click "+ Add Line to Cart" to batch multiple items for a table.</span></div>
         </div>
       </div>
 
       <div class="card">
         <div class="section-title">
-          <h3 style="margin:0">My Shift Orders</h3>
+          <h3 style="margin:0">My Shift Orders (Newest First)</h3>
           <span class="muted" id="waiterShiftTotal"></span>
         </div>
         <div id="waiterOrdersList"></div>
@@ -210,8 +222,8 @@
     <div class="card">
       <div class="section-title">
         <div>
-          <h3 style="margin:0">Chef / Kitchen &amp; Café Queue</h3>
-          <p class="muted" style="margin:2px 0 0">Prepare incoming food and hot beverage orders and mark them ready.</p>
+          <h3 style="margin:0">Chef / Kitchen &amp; Café Queue (FIFO — Oldest First)</h3>
+          <p class="muted" style="margin:2px 0 0">Earliest waiting tickets appear at the top so nothing is missed.</p>
         </div>
         <span class="pill info" id="chefQueueCount">0 pending</span>
       </div>
@@ -224,8 +236,8 @@
     <div class="card">
       <div class="section-title">
         <div>
-          <h3 style="margin:0">Barman Counter (ባር) Queue</h3>
-          <p class="muted" style="margin:2px 0 0">Prepare beer, whisky, soft drink, and bar orders and mark them ready.</p>
+          <h3 style="margin:0">Barman Counter (ባር) Queue (FIFO — Oldest First)</h3>
+          <p class="muted" style="margin:2px 0 0">Prepare beer, whisky, soft drink, and bar orders in arrival order.</p>
         </div>
         <span class="pill info" id="barQueueCount">0 pending</span>
       </div>
@@ -239,7 +251,7 @@
       <div class="card">
         <div class="section-title">
           <div>
-            <h3 style="margin:0">Butchery Counter (ስጋ ቤት) Queue</h3>
+            <h3 style="margin:0">Butchery Counter (ስጋ ቤት) Queue (FIFO)</h3>
             <p class="muted" style="margin:2px 0 0">Handle raw meat, kurt, tibs, and dulet tickets.</p>
           </div>
           <span class="pill warn" id="butcheryQueueCount">0 pending</span>
@@ -275,7 +287,7 @@
       <div class="section-title">
         <div>
           <h3 style="margin:0">Cashier Billing, Table Checkout &amp; Verification</h3>
-          <p class="muted" style="margin:2px 0 0">Settle individual items or pay an entire table/room bill with payment reference tracking.</p>
+          <p class="muted" style="margin:2px 0 0">Settle individual items, move tables, or pay an entire table/room bill with payment reference tracking.</p>
         </div>
         <div class="actions">
           <span class="pill ok" id="cashierCashSum">Cash: ETB 0</span>
@@ -294,10 +306,10 @@
         </div>
       </div>
 
-      <h4 style="margin:8px 0">Open Tables (Grouped by Table / Room)</h4>
+      <h4 style="margin:8px 0">Open Tables (Sorted by Highest Balance, Grouped by Table / Room)</h4>
       <div id="cashierGroupedTables"></div>
 
-      <h4 style="margin:16px 0 8px">Settled / Paid Items</h4>
+      <h4 style="margin:16px 0 8px">Recently Settled / Paid Items (Newest First)</h4>
       <div id="cashierPaidList"></div>
     </div>
   </section>
@@ -308,6 +320,12 @@
       <div class="section-title">
         <h3 style="margin:0">Manager Control &amp; Shift Verification Ledger</h3>
         <div class="actions">
+          <select id="mgrSortBy" onchange="renderManagerLedger()">
+            <option value="newest">Sort: Newest First</option>
+            <option value="oldest">Sort: Oldest First</option>
+            <option value="amount_desc">Sort: Highest Amount</option>
+            <option value="table_asc">Sort: Table / Room (A–Z)</option>
+          </select>
           <select id="mgrDeptFilter" onchange="renderManagerLedger()">
             <option value="">All Departments</option>
             <option value="kitchen">Kitchen &amp; Café</option>
@@ -349,7 +367,7 @@
       <div class="section-title">
         <div>
           <h3 style="margin:0">Menu &amp; Price Manager</h3>
-          <p class="muted" style="margin:2px 0 0">Add or remove menu items and update prices immediately.</p>
+          <p class="muted" style="margin:2px 0 0">Add, toggle availability, or remove menu items immediately.</p>
         </div>
       </div>
       <div class="formgrid">
@@ -385,7 +403,7 @@
         </div>
       </div>
       <div id="ceoSummaryCards" class="grid" style="margin-bottom:14px"></div>
-      <h4 style="margin:10px 0 6px">Closed Shifts Archive</h4>
+      <h4 style="margin:10px 0 6px">Closed Shifts Archive (Newest First)</h4>
       <div id="closedShiftsList"></div>
     </div>
   </section>
@@ -477,10 +495,16 @@ if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
     console.warn("Firebase fallback to localStorage:", err);
   }
 }
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+  });
+}
 </script>
 
 <script>
-const STORAGE_KEY = "adotena_hotel_pos_v4";
+const STORAGE_KEY = "adotena_hotel_pos_v5";
 const ROLE_PINS = {
   waiter: "1111",
   chef: "2222",
@@ -508,18 +532,18 @@ const DEPT_LABELS = {
 };
 
 const DEFAULT_MENU = [
-  { name: "Macchiato / ማኪያቶ", price: 65, dept: "kitchen" },
-  { name: "Coffee / ቡና", price: 45, dept: "kitchen" },
-  { name: "Tea / ሻይ", price: 35, dept: "kitchen" },
-  { name: "Firfir / ፍርፍር", price: 180, dept: "kitchen" },
-  { name: "Beyaynet / በያይነት", price: 210, dept: "kitchen" },
-  { name: "Soft Drink / ለስላሳ", price: 50, dept: "bar" },
-  { name: "Beer / ቢራ", price: 90, dept: "bar" },
-  { name: "Whisky / ውስኪ", price: 250, dept: "bar" },
-  { name: "Raw Meat (kg) / ጥሬ ስጋ", price: 1100, dept: "butchery" },
-  { name: "Kurt / ቁርጥ ስጋ", price: 650, dept: "butchery" },
-  { name: "Tibs / ጥብስ", price: 550, dept: "butchery" },
-  { name: "Dulet / ዱለት", price: 350, dept: "butchery" }
+  { name: "Macchiato / ማኪያቶ", price: 65, dept: "kitchen", available: true },
+  { name: "Coffee / ቡና", price: 45, dept: "kitchen", available: true },
+  { name: "Tea / ሻይ", price: 35, dept: "kitchen", available: true },
+  { name: "Firfir / ፍርፍር", price: 180, dept: "kitchen", available: true },
+  { name: "Beyaynet / በያይነት", price: 210, dept: "kitchen", available: true },
+  { name: "Soft Drink / ለስላሳ", price: 50, dept: "bar", available: true },
+  { name: "Beer / ቢራ", price: 90, dept: "bar", available: true },
+  { name: "Whisky / ውስኪ", price: 250, dept: "bar", available: true },
+  { name: "Raw Meat (kg) / ጥሬ ስጋ", price: 1100, dept: "butchery", available: true },
+  { name: "Kurt / ቁርጥ ስጋ", price: 650, dept: "butchery", available: true },
+  { name: "Tibs / ጥብስ", price: 550, dept: "butchery", available: true },
+  { name: "Dulet / ዱለት", price: 350, dept: "butchery", available: true }
 ];
 
 let state = loadState();
@@ -527,14 +551,25 @@ let currentRole = "waiter";
 let pinRequired = true;
 let pendingRole = null;
 let menuFilter = "all";
+let cartLines = [];
 
 function defaultState() {
   return {
     shiftOpenedAt: new Date().toISOString(),
-    menu: [...DEFAULT_MENU],
+    menu: DEFAULT_MENU.map(m => ({ ...m })),
     orders: [],
     closedShifts: []
   };
+}
+
+function normalizeTableName(raw) {
+  const cleaned = String(raw || "Table 01").trim().replace(/\s+/g, " ");
+  if (!cleaned) return "Table 01";
+  return cleaned.replace(/^(table|room|vip)\s+(\d+)$/i, (_, kind, num) => {
+    const k = kind.charAt(0).toUpperCase() + kind.slice(1).toLowerCase();
+    const padded = num.length === 1 ? "0" + num : num;
+    return `${k} ${padded}`;
+  });
 }
 
 function loadState() {
@@ -545,7 +580,9 @@ function loadState() {
     return {
       ...defaultState(),
       ...parsed,
-      menu: Array.isArray(parsed.menu) && parsed.menu.length ? parsed.menu : [...DEFAULT_MENU]
+      menu: Array.isArray(parsed.menu) && parsed.menu.length
+        ? parsed.menu.map(m => ({ available: true, ...m }))
+        : DEFAULT_MENU.map(m => ({ ...m }))
     };
   } catch {
     return defaultState();
@@ -566,7 +603,9 @@ window.__APPLY_REMOTE_STATE__ = function(remoteData) {
   state = {
     ...defaultState(),
     ...remoteData,
-    menu: Array.isArray(remoteData.menu) && remoteData.menu.length ? remoteData.menu : state.menu
+    menu: Array.isArray(remoteData.menu) && remoteData.menu.length
+      ? remoteData.menu.map(m => ({ available: true, ...m }))
+      : state.menu
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   renderAll();
@@ -575,6 +614,13 @@ window.__APPLY_REMOTE_STATE__ = function(remoteData) {
 const money = n => "ETB " + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const deptLabel = d => DEPT_LABELS[d] || "Kitchen/Café";
+
+function sortByTimeAsc(arr) {
+  return [...arr].sort((a, b) => new Date(a.created) - new Date(b.created));
+}
+function sortByTimeDesc(arr) {
+  return [...arr].sort((a, b) => new Date(b.created) - new Date(a.created));
+}
 
 function renderRoleBar() {
   const bar = document.getElementById("roleBar");
@@ -644,37 +690,128 @@ window.filterMenu = function(dept) {
 function renderQuickMenu() {
   const box = document.getElementById("quickMenu");
   const list = state.menu.map((m, idx) => ({ ...m, idx })).filter(m => menuFilter === "all" || m.dept === menuFilter);
-  box.innerHTML = list.map(m => `
-    <button type="button" class="menu-item" onclick="pickMenu(${m.idx})">
-      <div>
-        <b>${esc(m.name)}</b><br>
-        <small>${esc(deptLabel(m.dept))}</small>
-      </div>
-      <span class="price">${money(m.price)}</span>
-    </button>
-  `).join("");
+  box.innerHTML = list.map(m => {
+    const soldOut = m.available === false;
+    return `
+      <button type="button" class="menu-item ${soldOut ? "soldout" : ""}" ${soldOut ? "disabled" : `onclick="pickMenuToCart(${m.idx})"`}>
+        <div>
+          <b>${esc(m.name)}</b><br>
+          <small>${esc(deptLabel(m.dept))}${soldOut ? " • SOLD OUT" : ""}</small>
+        </div>
+        <span class="price">${money(m.price)}</span>
+      </button>
+    `;
+  }).join("");
 }
 
-window.pickMenu = function(idx) {
+window.pickMenuToCart = function(idx) {
   const m = state.menu[idx];
-  if (!m) return;
+  if (!m || m.available === false) return;
   document.getElementById("wDept").value = m.dept;
   document.getElementById("wItem").value = m.name;
   document.getElementById("wPrice").value = m.price;
+  const qty = Number(document.getElementById("wQty").value || 1) || 1;
+  const note = (document.getElementById("wNote").value || "").trim();
+  cartLines.push({
+    dept: m.dept,
+    item: m.name,
+    qty,
+    price: Number(m.price),
+    note,
+    gross: Number((qty * Number(m.price)).toFixed(2))
+  });
   updateLinePreview();
+  renderCart();
 };
+
+function renderCart() {
+  const countEl = document.getElementById("cartCount");
+  const listEl = document.getElementById("waiterCartList");
+  countEl.textContent = String(cartLines.length);
+  if (!cartLines.length) {
+    listEl.innerHTML = '<span class="muted">Tap menu items or click "+ Add Line to Cart" to batch multiple items for a table.</span>';
+    return;
+  }
+  const cartTotal = cartLines.reduce((s, c) => s + c.gross, 0);
+  listEl.innerHTML = cartLines.map((c, i) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px dashed var(--line);gap:8px">
+      <span><b>${esc(c.item)}</b> × ${c.qty} (${esc(deptLabel(c.dept))}) — <b>${money(c.gross)}</b>${c.note ? ` <span class="muted">[${esc(c.note)}]</span>` : ""}</span>
+      <button type="button" class="bad" style="padding:2px 7px;font-size:11px" onclick="removeCartLine(${i})">×</button>
+    </div>
+  `).join("") + `<div style="margin-top:6px;text-align:right"><b>Cart Subtotal: ${money(cartTotal)}</b></div>`;
+}
+
+window.removeCartLine = function(idx) {
+  cartLines.splice(idx, 1);
+  renderCart();
+};
+
+document.getElementById("addToCartBtn").onclick = () => {
+  const dept = document.getElementById("wDept").value;
+  const item = document.getElementById("wItem").value.trim();
+  const qty = Number(document.getElementById("wQty").value || 0);
+  const price = Number(document.getElementById("wPrice").value || 0);
+  const note = (document.getElementById("wNote").value || "").trim();
+  if (!item || qty <= 0 || price < 0) {
+    return alert("Please enter a valid item name, quantity, and unit price.");
+  }
+  cartLines.push({
+    dept,
+    item,
+    qty,
+    price,
+    note,
+    gross: Number((qty * price).toFixed(2))
+  });
+  document.getElementById("wItem").value = "";
+  document.getElementById("wPrice").value = "";
+  document.getElementById("wQty").value = "1";
+  document.getElementById("wNote").value = "";
+  updateLinePreview();
+  renderCart();
+};
+
+function pushOrdersBatch(lines) {
+  const waiter = (document.getElementById("wName").value || "Waiter").trim();
+  const table = normalizeTableName(document.getElementById("wTable").value || "Table 01");
+  const now = Date.now();
+  lines.forEach((l, idx) => {
+    const gross = Number((l.qty * l.price).toFixed(2));
+    state.orders.push({
+      id: "ADT-" + String(now).slice(-6) + "-" + String(idx + 1).padStart(2, "0") + "-" + Math.floor(Math.random() * 90 + 10),
+      created: new Date(now + idx * 10).toISOString(),
+      waiter,
+      table,
+      tableKey: table.toLowerCase(),
+      dept: l.dept,
+      item: l.item,
+      qty: l.qty,
+      price: l.price,
+      note: l.note || "",
+      gross,
+      discount: 0,
+      total: gross,
+      prepStatus: "PENDING",
+      payStatus: "UNPAID",
+      payMethod: null,
+      payRef: ""
+    });
+  });
+  saveState();
+  renderAll();
+}
 
 document.getElementById("clearOrderForm").onclick = () => {
   document.getElementById("wItem").value = "";
   document.getElementById("wPrice").value = "";
   document.getElementById("wQty").value = "1";
   document.getElementById("wNote").value = "";
+  cartLines = [];
   updateLinePreview();
+  renderCart();
 };
 
 document.getElementById("addOrderBtn").onclick = () => {
-  const waiter = (document.getElementById("wName").value || "Waiter").trim();
-  const table = (document.getElementById("wTable").value || "Table 01").trim();
   const dept = document.getElementById("wDept").value;
   const item = document.getElementById("wItem").value.trim();
   const qty = Number(document.getElementById("wQty").value || 0);
@@ -685,39 +822,26 @@ document.getElementById("addOrderBtn").onclick = () => {
     return alert("Please enter a valid item name, quantity, and unit price.");
   }
 
-  const gross = Number((qty * price).toFixed(2));
-  state.orders.push({
-    id: "ADT-" + Date.now().toString().slice(-6) + "-" + Math.floor(Math.random() * 90 + 10),
-    created: new Date().toISOString(),
-    waiter,
-    table,
-    dept,
-    item,
-    qty,
-    price,
-    note,
-    gross,
-    discount: 0,
-    total: gross,
-    prepStatus: "PENDING",
-    payStatus: "UNPAID",
-    payMethod: null,
-    payRef: ""
-  });
-
-  saveState();
+  pushOrdersBatch([{ dept, item, qty, price, note }]);
   document.getElementById("wItem").value = "";
   document.getElementById("wPrice").value = "";
   document.getElementById("wQty").value = "1";
   document.getElementById("wNote").value = "";
   updateLinePreview();
-  renderAll();
+};
+
+window.sendCartOrders = function() {
+  if (!cartLines.length) return alert("Your table cart is empty.");
+  pushOrdersBatch(cartLines);
+  cartLines = [];
+  renderCart();
 };
 
 window.markReady = function(id) {
   const o = state.orders.find(x => x.id === id);
   if (!o) return;
   o.prepStatus = "READY";
+  o.readyAt = new Date().toISOString();
   saveState();
   renderAll();
 };
@@ -741,7 +865,8 @@ window.payOrder = function(id, method) {
 };
 
 window.payEntireTable = function(tableName, method) {
-  const tableOrders = state.orders.filter(o => o.table === tableName && o.payStatus !== "PAID");
+  const key = tableName.toLowerCase();
+  const tableOrders = state.orders.filter(o => (o.tableKey || o.table.toLowerCase()) === key && o.payStatus !== "PAID");
   if (!tableOrders.length) return;
   const sum = tableOrders.reduce((s, o) => s + Number(o.total || 0), 0);
   if (!confirm(`Settle full bill for ${tableName} (${money(sum)}) via ${method}?`)) return;
@@ -769,8 +894,24 @@ window.payEntireTable = function(tableName, method) {
   renderAll();
 };
 
+window.moveTableBill = function(fromTable) {
+  const destRaw = prompt(`Move unpaid items from "${fromTable}" to which Table / Room?`, "");
+  if (!destRaw) return;
+  const dest = normalizeTableName(destRaw);
+  const fromKey = fromTable.toLowerCase();
+  state.orders.forEach(o => {
+    if ((o.tableKey || o.table.toLowerCase()) === fromKey && o.payStatus !== "PAID") {
+      o.table = dest;
+      o.tableKey = dest.toLowerCase();
+    }
+  });
+  saveState();
+  renderAll();
+};
+
 window.openTableReceipt = function(tableName, onlyUnpaid) {
-  const items = state.orders.filter(o => o.table === tableName && (!onlyUnpaid || o.payStatus !== "PAID"));
+  const key = tableName.toLowerCase();
+  const items = sortByTimeAsc(state.orders.filter(o => (o.tableKey || o.table.toLowerCase()) === key && (!onlyUnpaid || o.payStatus !== "PAID")));
   if (!items.length) return alert("No items found for this table.");
   const total = items.reduce((s, o) => s + Number(o.total || 0), 0);
   const disc = items.reduce((s, o) => s + Number(o.discount || 0), 0);
@@ -858,10 +999,18 @@ window.addMenuItem = function() {
   const price = Number(document.getElementById("mNewPrice").value || 0);
   const dept = document.getElementById("mNewDept").value;
   if (!name || price <= 0) return alert("Enter an item name and price greater than 0.");
-  state.menu.push({ name, price, dept });
+  state.menu.push({ name, price, dept, available: true });
   saveState();
   document.getElementById("mNewName").value = "";
   document.getElementById("mNewPrice").value = "";
+  renderAll();
+};
+
+window.toggleMenuAvailability = function(idx) {
+  const m = state.menu[idx];
+  if (!m) return;
+  m.available = m.available === false ? true : false;
+  saveState();
   renderAll();
 };
 
@@ -875,15 +1024,21 @@ window.removeMenuItem = function(idx) {
 function renderManagerMenu() {
   const box = document.getElementById("managerMenuList");
   if (!box) return;
-  box.innerHTML = state.menu.map((m, idx) => `
-    <div class="menu-item">
-      <div>
-        <b>${esc(m.name)}</b><br>
-        <small>${esc(deptLabel(m.dept))} • ${money(m.price)}</small>
+  box.innerHTML = state.menu.map((m, idx) => {
+    const soldOut = m.available === false;
+    return `
+      <div class="menu-item ${soldOut ? "soldout" : ""}">
+        <div>
+          <b>${esc(m.name)}</b><br>
+          <small>${esc(deptLabel(m.dept))} • ${money(m.price)}</small>
+        </div>
+        <div class="actions" style="gap:4px">
+          <button type="button" class="secondary" style="padding:3px 7px;font-size:11px" onclick="toggleMenuAvailability(${idx})">${soldOut ? "Enable" : "Sold Out"}</button>
+          <button type="button" class="bad" style="padding:3px 7px;font-size:11px" onclick="removeMenuItem(${idx})">Del</button>
+        </div>
       </div>
-      <button type="button" class="bad" style="padding:3px 7px;font-size:11px" onclick="removeMenuItem(${idx})">Remove</button>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
 function renderKPIs() {
@@ -914,7 +1069,7 @@ function renderKPIs() {
 
 function renderWaiterView() {
   const wName = (document.getElementById("wName").value || "").trim();
-  const mine = state.orders.filter(o => !wName || o.waiter === wName).slice().reverse();
+  const mine = sortByTimeDesc(state.orders.filter(o => !wName || o.waiter === wName));
   const sum = mine.reduce((s, o) => s + Number(o.total || 0), 0);
   document.getElementById("waiterShiftTotal").textContent = `Total: ${money(sum)} (${mine.length} items)`;
 
@@ -937,11 +1092,13 @@ function renderWaiterView() {
 }
 
 function renderPrepQueue(dept, containerId, countId) {
-  const list = state.orders.filter(o => o.dept === dept);
-  const pending = list.filter(o => o.prepStatus !== "READY");
-  document.getElementById(countId).textContent = `${pending.length} pending / ${list.length} total`;
+  const allDept = state.orders.filter(o => o.dept === dept);
+  const pending = sortByTimeAsc(allDept.filter(o => o.prepStatus !== "READY"));
+  const ready = sortByTimeDesc(allDept.filter(o => o.prepStatus === "READY"));
+  const ordered = [...pending, ...ready];
+  document.getElementById(countId).textContent = `${pending.length} pending / ${allDept.length} total`;
 
-  document.getElementById(containerId).innerHTML = list.slice().reverse().map(o => `
+  document.getElementById(containerId).innerHTML = ordered.map(o => `
     <div class="ticket">
       <div class="ticket-head">
         <div>
@@ -962,21 +1119,27 @@ function renderPrepQueue(dept, containerId, countId) {
 function renderCashierView() {
   const q = (document.getElementById("cashierTableSearch")?.value || "").trim().toLowerCase();
   const unpaid = state.orders.filter(o => o.payStatus !== "PAID" && (!q || o.table.toLowerCase().includes(q) || o.waiter.toLowerCase().includes(q)));
-  const paid = state.orders.filter(o => o.payStatus === "PAID" && (!q || o.table.toLowerCase().includes(q) || o.waiter.toLowerCase().includes(q)));
+  const paid = sortByTimeDesc(state.orders.filter(o => o.payStatus === "PAID" && (!q || o.table.toLowerCase().includes(q) || o.waiter.toLowerCase().includes(q))));
 
   const grouped = {};
   unpaid.forEach(o => {
-    if (!grouped[o.table]) grouped[o.table] = [];
-    grouped[o.table].push(o);
+    const label = normalizeTableName(o.table);
+    if (!grouped[label]) grouped[label] = [];
+    grouped[label].push(o);
   });
 
   const groupBox = document.getElementById("cashierGroupedTables");
-  const tableNames = Object.keys(grouped).sort();
+  const tableNames = Object.keys(grouped).sort((a, b) => {
+    const sumA = grouped[a].reduce((s, o) => s + Number(o.total || 0), 0);
+    const sumB = grouped[b].reduce((s, o) => s + Number(o.total || 0), 0);
+    return sumB - sumA || a.localeCompare(b);
+  });
+
   if (!tableNames.length) {
     groupBox.innerHTML = '<p class="muted">No unpaid tables.</p>';
   } else {
     groupBox.innerHTML = tableNames.map(tName => {
-      const items = grouped[tName];
+      const items = sortByTimeAsc(grouped[tName]);
       const tableTotal = items.reduce((s, o) => s + Number(o.total || 0), 0);
       return `
         <div class="table-card">
@@ -986,6 +1149,7 @@ function renderCashierView() {
               <div class="muted">Table Total: <b style="color:var(--navy);font-size:14px">${money(tableTotal)}</b></div>
             </div>
             <div class="actions">
+              <button type="button" class="secondary" onclick="moveTableBill('${esc(tName)}')">Move Table</button>
               <button type="button" class="secondary" onclick="openTableReceipt('${esc(tName)}', true)">Bill / Receipt</button>
               <button type="button" class="ok" onclick="payEntireTable('${esc(tName)}','Cash')">Pay All Cash</button>
               <button type="button" class="gold" onclick="payEntireTable('${esc(tName)}','Bank/Mobile')">Pay All Bank/Mobile</button>
@@ -1005,7 +1169,7 @@ function renderCashierView() {
     }).join("");
   }
 
-  document.getElementById("cashierPaidList").innerHTML = paid.slice().reverse().slice(0, 12).map(o => `
+  document.getElementById("cashierPaidList").innerHTML = paid.slice(0, 15).map(o => `
     <div class="ticket">
       <div class="ticket-head">
         <div>
@@ -1022,15 +1186,21 @@ function renderCashierView() {
 }
 
 function renderManagerLedger() {
+  const sortMode = document.getElementById("mgrSortBy")?.value || "newest";
   const deptF = document.getElementById("mgrDeptFilter").value;
   const payF = document.getElementById("mgrPayFilter").value;
 
-  const filtered = state.orders.filter(o => {
+  let filtered = state.orders.filter(o => {
     if (deptF && o.dept !== deptF) return false;
     if (payF === "UNPAID" && o.payStatus === "PAID") return false;
     if ((payF === "Cash" || payF === "Bank/Mobile") && (o.payStatus !== "PAID" || o.payMethod !== payF)) return false;
     return true;
-  }).slice().reverse();
+  });
+
+  if (sortMode === "oldest") filtered = sortByTimeAsc(filtered);
+  else if (sortMode === "amount_desc") filtered = [...filtered].sort((a, b) => Number(b.total || 0) - Number(a.total || 0));
+  else if (sortMode === "table_asc") filtered = [...filtered].sort((a, b) => String(a.table).localeCompare(String(b.table)));
+  else filtered = sortByTimeDesc(filtered);
 
   const byWaiter = {};
   state.orders.forEach(o => {
@@ -1041,9 +1211,11 @@ function renderManagerLedger() {
     if (o.payStatus === "PAID") byWaiter[k].paid += Number(o.total || 0);
   });
 
+  const sortedWaiters = Object.entries(byWaiter).sort((a, b) => b[1].total - a[1].total);
+
   document.getElementById("staffBreakdown").innerHTML = `
     <div class="grid">
-      ${Object.entries(byWaiter).map(([w, s]) => `
+      ${sortedWaiters.map(([w, s]) => `
         <div class="kpi">
           <span>${esc(w)}</span>
           <b>${money(s.total)}</b>
@@ -1091,7 +1263,8 @@ function renderCEOView() {
     <div class="kpi"><span>Butchery Share</span><b>${money(butcheryAll)}</b><small>Butchery department</small></div>
   `;
 
-  document.getElementById("closedShiftsList").innerHTML = state.closedShifts.slice().reverse().map(sh => `
+  const archived = [...state.closedShifts].sort((a, b) => new Date(b.closedAt) - new Date(a.closedAt));
+  document.getElementById("closedShiftsList").innerHTML = archived.map(sh => `
     <div class="ticket">
       <div class="ticket-head">
         <div>
@@ -1132,7 +1305,7 @@ function buildShiftReportHtml() {
       <table>
         <thead><tr><th>Table</th><th>Dept</th><th>Item</th><th>Qty</th><th>Total</th><th>Waiter</th><th>Payment &amp; Ref</th></tr></thead>
         <tbody>
-          ${state.orders.map(o => `
+          ${sortByTimeAsc(state.orders).map(o => `
             <tr>
               <td>${esc(o.table)}</td>
               <td>${esc(deptLabel(o.dept))}</td>
@@ -1160,7 +1333,7 @@ document.getElementById("shiftReportBtn").onclick = showShiftReport;
 
 document.getElementById("exportCsvBtn").onclick = () => {
   const headers = ["OrderID", "Created", "Table", "Department", "Item", "Qty", "UnitPrice", "Discount", "NetTotal", "Waiter", "PrepStatus", "PayStatus", "PayMethod", "PayRef"];
-  const rows = state.orders.map(o => [
+  const rows = sortByTimeAsc(state.orders).map(o => [
     o.id, o.created, o.table, o.dept, o.item, o.qty, o.price, o.discount || 0, o.total, o.waiter, o.prepStatus, o.payStatus, o.payMethod || "", o.payRef || ""
   ]);
   const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -1233,6 +1406,7 @@ document.getElementById("printBtn").onclick = () => {
 function renderAll() {
   document.getElementById("clockNow").textContent = "Adotena Hotel • " + new Date().toLocaleString();
   renderQuickMenu();
+  renderCart();
   renderKPIs();
   renderWaiterView();
   renderPrepQueue("kitchen", "chefQueue", "chefQueueCount");
