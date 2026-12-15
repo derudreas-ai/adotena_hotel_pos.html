@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adotena Hotel — POS, Shift Ledger &amp; Verification Hub</title>
+<link rel="manifest" href="./manifest.json">
 <style>
   :root{
     --navy:#0f172a;--slate:#1e293b;--brand:#1d4ed8;--brand-2:#0ea5e9;
@@ -128,7 +129,7 @@
       <div class="kpi"><span>Net Collected (Paid)</span><b id="kpiPaid">ETB 0</b><small id="kpiPaidCount">0 paid items</small></div>
       <div class="kpi"><span>Open Bills (Unpaid)</span><b id="kpiOpen">ETB 0</b><small id="kpiOpenCount">0 unpaid items</small></div>
       <div class="kpi"><span>Butchery (ስጋ ቤት)</span><b id="kpiButchery">ETB 0</b><small id="kpiButcheryCount">0 butcher items</small></div>
-      <div class="kpi"><span>Kitchen &amp; Café</span><b id="kpiKitchen">ETB 0</b><small id="kpiKitchenCount">0 kitchen/café items</small></div>
+      <div class="kpi"><span>Kitchen &amp; Bar</span><b id="kpiKitchen">ETB 0</b><small id="kpiKitchenCount">0 kitchen/bar items</small></div>
     </div>
   </div>
 
@@ -158,6 +159,7 @@
             <label>Department</label>
             <select id="wDept">
               <option value="kitchen">Kitchen &amp; Café (ኩሽና/ካፌ)</option>
+              <option value="bar">Bar &amp; Drinks (ባር)</option>
               <option value="butchery">Butchery (ስጋ ቤት)</option>
             </select>
           </div>
@@ -172,7 +174,7 @@
           </div>
           <div style="grid-column:1/-1">
             <label>Prep Note / Special Instruction</label>
-            <input id="wNote" placeholder="e.g. No berbere, well-done tibs, less sugar...">
+            <input id="wNote" placeholder="e.g. Chilled beer, no ice, well-done tibs...">
           </div>
         </div>
 
@@ -181,6 +183,7 @@
           <div class="actions">
             <button type="button" class="secondary" style="padding:4px 8px;font-size:11.5px" onclick="filterMenu('all')">All</button>
             <button type="button" class="secondary" style="padding:4px 8px;font-size:11.5px" onclick="filterMenu('kitchen')">Kitchen/Café</button>
+            <button type="button" class="secondary" style="padding:4px 8px;font-size:11.5px" onclick="filterMenu('bar')">Bar</button>
             <button type="button" class="secondary" style="padding:4px 8px;font-size:11.5px" onclick="filterMenu('butchery')">Butchery</button>
           </div>
         </div>
@@ -208,7 +211,7 @@
       <div class="section-title">
         <div>
           <h3 style="margin:0">Chef / Kitchen &amp; Café Queue</h3>
-          <p class="muted" style="margin:2px 0 0">Prepare incoming food and beverage orders and mark them ready.</p>
+          <p class="muted" style="margin:2px 0 0">Prepare incoming food and hot beverage orders and mark them ready.</p>
         </div>
         <span class="pill info" id="chefQueueCount">0 pending</span>
       </div>
@@ -216,7 +219,21 @@
     </div>
   </section>
 
-  <!-- 3. BUTCHERY VIEW -->
+  <!-- 3. BARMAN VIEW -->
+  <section id="view-barman" class="roleview hidden">
+    <div class="card">
+      <div class="section-title">
+        <div>
+          <h3 style="margin:0">Barman Counter (ባር) Queue</h3>
+          <p class="muted" style="margin:2px 0 0">Prepare beer, whisky, soft drink, and bar orders and mark them ready.</p>
+        </div>
+        <span class="pill info" id="barQueueCount">0 pending</span>
+      </div>
+      <div id="barQueue"></div>
+    </div>
+  </section>
+
+  <!-- 4. BUTCHERY VIEW -->
   <section id="view-butchery" class="roleview hidden">
     <div class="grid2">
       <div class="card">
@@ -252,7 +269,7 @@
     </div>
   </section>
 
-  <!-- 4. CASHIER VIEW -->
+  <!-- 5. CASHIER VIEW -->
   <section id="view-cashier" class="roleview hidden">
     <div class="card">
       <div class="section-title">
@@ -285,7 +302,7 @@
     </div>
   </section>
 
-  <!-- 5. MANAGER VIEW -->
+  <!-- 6. MANAGER VIEW -->
   <section id="view-manager" class="roleview hidden">
     <div class="card">
       <div class="section-title">
@@ -294,6 +311,7 @@
           <select id="mgrDeptFilter" onchange="renderManagerLedger()">
             <option value="">All Departments</option>
             <option value="kitchen">Kitchen &amp; Café</option>
+            <option value="bar">Bar &amp; Drinks (ባር)</option>
             <option value="butchery">Butchery (ስጋ ቤት)</option>
           </select>
           <select id="mgrPayFilter" onchange="renderManagerLedger()">
@@ -341,6 +359,7 @@
           <label>Department</label>
           <select id="mNewDept">
             <option value="kitchen">Kitchen &amp; Café</option>
+            <option value="bar">Bar &amp; Drinks (ባር)</option>
             <option value="butchery">Butchery (ስጋ ቤት)</option>
           </select>
         </div>
@@ -352,7 +371,7 @@
     </div>
   </section>
 
-  <!-- 6. CEO VIEW -->
+  <!-- 7. CEO VIEW -->
   <section id="view-ceo" class="roleview hidden">
     <div class="card">
       <div class="section-title">
@@ -461,10 +480,11 @@ if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
 </script>
 
 <script>
-const STORAGE_KEY = "adotena_hotel_pos_v3";
+const STORAGE_KEY = "adotena_hotel_pos_v4";
 const ROLE_PINS = {
   waiter: "1111",
   chef: "2222",
+  barman: "6666",
   butchery: "3333",
   cashier: "4444",
   manager: "5555",
@@ -474,11 +494,18 @@ const ROLE_PINS = {
 const ROLE_META = [
   { key: "waiter", label: "Waiter (አስተናጋጅ)" },
   { key: "chef", label: "Chef (ሼፍ)" },
+  { key: "barman", label: "Barman (ባርማን)" },
   { key: "butchery", label: "Butchery (ስጋ ቤት)" },
   { key: "cashier", label: "Cashier (ካሸር)" },
   { key: "manager", label: "Manager (ማኔጀር)" },
   { key: "ceo", label: "CEO / Admin" }
 ];
+
+const DEPT_LABELS = {
+  kitchen: "Kitchen/Café",
+  bar: "Bar",
+  butchery: "Butchery"
+};
 
 const DEFAULT_MENU = [
   { name: "Macchiato / ማኪያቶ", price: 65, dept: "kitchen" },
@@ -486,6 +513,9 @@ const DEFAULT_MENU = [
   { name: "Tea / ሻይ", price: 35, dept: "kitchen" },
   { name: "Firfir / ፍርፍር", price: 180, dept: "kitchen" },
   { name: "Beyaynet / በያይነት", price: 210, dept: "kitchen" },
+  { name: "Soft Drink / ለስላሳ", price: 50, dept: "bar" },
+  { name: "Beer / ቢራ", price: 90, dept: "bar" },
+  { name: "Whisky / ውስኪ", price: 250, dept: "bar" },
   { name: "Raw Meat (kg) / ጥሬ ስጋ", price: 1100, dept: "butchery" },
   { name: "Kurt / ቁርጥ ስጋ", price: 650, dept: "butchery" },
   { name: "Tibs / ጥብስ", price: 550, dept: "butchery" },
@@ -544,6 +574,7 @@ window.__APPLY_REMOTE_STATE__ = function(remoteData) {
 
 const money = n => "ETB " + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const deptLabel = d => DEPT_LABELS[d] || "Kitchen/Café";
 
 function renderRoleBar() {
   const bar = document.getElementById("roleBar");
@@ -617,7 +648,7 @@ function renderQuickMenu() {
     <button type="button" class="menu-item" onclick="pickMenu(${m.idx})">
       <div>
         <b>${esc(m.name)}</b><br>
-        <small>${m.dept === "butchery" ? "Butchery" : "Kitchen/Café"}</small>
+        <small>${esc(deptLabel(m.dept))}</small>
       </div>
       <span class="price">${money(m.price)}</span>
     </button>
@@ -749,7 +780,7 @@ window.openTableReceipt = function(tableName, onlyUnpaid) {
     <div class="receipt-box">
       <div style="text-align:center;border-bottom:1px dashed #64748b;padding-bottom:8px;margin-bottom:8px">
         <b style="font-size:15px">ADOTENA HOTEL</b><br>
-        <span>Café, Restaurant &amp; Butchery</span><br>
+        <span>Café, Bar, Restaurant &amp; Butchery</span><br>
         <small>${new Date().toLocaleString()}</small>
       </div>
       <div><b>Table / Room:</b> ${esc(tableName)}</div>
@@ -848,7 +879,7 @@ function renderManagerMenu() {
     <div class="menu-item">
       <div>
         <b>${esc(m.name)}</b><br>
-        <small>${m.dept === "butchery" ? "Butchery" : "Kitchen/Café"} • ${money(m.price)}</small>
+        <small>${esc(deptLabel(m.dept))} • ${money(m.price)}</small>
       </div>
       <button type="button" class="bad" style="padding:3px 7px;font-size:11px" onclick="removeMenuItem(${idx})">Remove</button>
     </div>
@@ -862,9 +893,9 @@ function renderKPIs() {
   const openSum = openOrders.reduce((s, o) => s + Number(o.total || 0), 0);
 
   const butcheryOrders = state.orders.filter(o => o.dept === "butchery");
-  const kitchenOrders = state.orders.filter(o => o.dept !== "butchery");
+  const kitchenBarOrders = state.orders.filter(o => o.dept !== "butchery");
   const butcherySum = butcheryOrders.reduce((s, o) => s + Number(o.total || 0), 0);
-  const kitchenSum = kitchenOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+  const kitchenBarSum = kitchenBarOrders.reduce((s, o) => s + Number(o.total || 0), 0);
 
   document.getElementById("kpiPaid").textContent = money(paidSum);
   document.getElementById("kpiPaidCount").textContent = `${paidOrders.length} paid items`;
@@ -872,8 +903,8 @@ function renderKPIs() {
   document.getElementById("kpiOpenCount").textContent = `${openOrders.length} unpaid items`;
   document.getElementById("kpiButchery").textContent = money(butcherySum);
   document.getElementById("kpiButcheryCount").textContent = `${butcheryOrders.length} butchery items`;
-  document.getElementById("kpiKitchen").textContent = money(kitchenSum);
-  document.getElementById("kpiKitchenCount").textContent = `${kitchenOrders.length} kitchen/café items`;
+  document.getElementById("kpiKitchen").textContent = money(kitchenBarSum);
+  document.getElementById("kpiKitchenCount").textContent = `${kitchenBarOrders.length} kitchen/bar items`;
 
   const cashSum = paidOrders.filter(o => o.payMethod === "Cash").reduce((s, o) => s + Number(o.total || 0), 0);
   const digitalSum = paidOrders.filter(o => o.payMethod === "Bank/Mobile").reduce((s, o) => s + Number(o.total || 0), 0);
@@ -893,7 +924,7 @@ function renderWaiterView() {
         <div>
           <b>${esc(o.table)}</b> • ${esc(o.item)} × ${o.qty} = <b>${money(o.total)}</b>
           ${Number(o.discount || 0) > 0 ? `<span class="pill warn">Disc -${money(o.discount)}</span>` : ""}
-          <div class="muted">${o.dept === "butchery" ? "Butchery" : "Kitchen/Café"} • Waiter: ${esc(o.waiter)} • ${new Date(o.created).toLocaleTimeString()}</div>
+          <div class="muted">${esc(deptLabel(o.dept))} • Waiter: ${esc(o.waiter)} • ${new Date(o.created).toLocaleTimeString()}</div>
           ${o.note ? `<div class="muted">Note: ${esc(o.note)}</div>` : ""}
         </div>
         <div class="actions">
@@ -962,7 +993,7 @@ function renderCashierView() {
           </div>
           ${items.map(o => `
             <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px dashed var(--line);gap:8px;flex-wrap:wrap">
-              <span>${esc(o.item)} × ${o.qty} (${o.dept === "butchery" ? "Butchery" : "Kitchen/Café"}) — <b>${money(o.total)}</b></span>
+              <span>${esc(o.item)} × ${o.qty} (${esc(deptLabel(o.dept))}) — <b>${money(o.total)}</b></span>
               <div class="actions" style="gap:5px">
                 <button type="button" class="secondary" style="padding:3px 8px;font-size:11.5px" onclick="payOrder('${esc(o.id)}','Cash')">Cash</button>
                 <button type="button" class="secondary" style="padding:3px 8px;font-size:11.5px" onclick="payOrder('${esc(o.id)}','Bank/Mobile')">Bank/Mobile</button>
@@ -979,7 +1010,7 @@ function renderCashierView() {
       <div class="ticket-head">
         <div>
           <b>${esc(o.table)}</b> • ${esc(o.item)} × ${o.qty} = <b>${money(o.total)}</b>
-          <div class="muted">${o.dept === "butchery" ? "Butchery" : "Kitchen/Café"} • Waiter: ${esc(o.waiter)}</div>
+          <div class="muted">${esc(deptLabel(o.dept))} • Waiter: ${esc(o.waiter)}</div>
         </div>
         <div class="actions">
           <button type="button" class="secondary" style="padding:4px 8px;font-size:11.5px" onclick="openTableReceipt('${esc(o.table)}', false)">Receipt</button>
@@ -1026,7 +1057,7 @@ function renderManagerLedger() {
     <tr>
       <td>${new Date(o.created).toLocaleTimeString()}</td>
       <td><b>${esc(o.table)}</b></td>
-      <td>${o.dept === "butchery" ? "Butchery" : "Kitchen/Café"}</td>
+      <td>${esc(deptLabel(o.dept))}</td>
       <td>${esc(o.item)}${o.note ? `<br><span class="muted">Note: ${esc(o.note)}</span>` : ""}</td>
       <td>${o.qty}</td>
       <td><b>${money(o.total)}</b>${Number(o.discount || 0) > 0 ? `<br><span class="muted">Disc: -${money(o.discount)}</span>` : ""}</td>
@@ -1079,7 +1110,8 @@ function buildShiftReportHtml() {
   const paidTotal = cashTotal + digitalTotal;
   const unpaidTotal = state.orders.filter(o => o.payStatus !== "PAID").reduce((s, o) => s + Number(o.total || 0), 0);
   const butcheryTotal = state.orders.filter(o => o.dept === "butchery").reduce((s, o) => s + Number(o.total || 0), 0);
-  const kitchenTotal = state.orders.filter(o => o.dept !== "butchery").reduce((s, o) => s + Number(o.total || 0), 0);
+  const barTotal = state.orders.filter(o => o.dept === "bar").reduce((s, o) => s + Number(o.total || 0), 0);
+  const kitchenTotal = state.orders.filter(o => o.dept === "kitchen").reduce((s, o) => s + Number(o.total || 0), 0);
 
   return `
     <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px">
@@ -1092,8 +1124,9 @@ function buildShiftReportHtml() {
       <div class="kpi"><span>Cash</span><b>${money(cashTotal)}</b><small>Physical cash</small></div>
       <div class="kpi"><span>Bank / Mobile</span><b>${money(digitalTotal)}</b><small>Bank / Telebirr</small></div>
       <div class="kpi"><span>Unpaid</span><b>${money(unpaidTotal)}</b><small>Open balance</small></div>
+      <div class="kpi"><span>Kitchen &amp; Café</span><b>${money(kitchenTotal)}</b><small>Kitchen orders</small></div>
+      <div class="kpi"><span>Bar &amp; Drinks</span><b>${money(barTotal)}</b><small>Bar orders</small></div>
       <div class="kpi"><span>Butchery</span><b>${money(butcheryTotal)}</b><small>Butchery orders</small></div>
-      <div class="kpi"><span>Kitchen &amp; Café</span><b>${money(kitchenTotal)}</b><small>Kitchen/Café orders</small></div>
     </div>
     <div class="table-wrap">
       <table>
@@ -1102,7 +1135,7 @@ function buildShiftReportHtml() {
           ${state.orders.map(o => `
             <tr>
               <td>${esc(o.table)}</td>
-              <td>${o.dept === "butchery" ? "Butchery" : "Kitchen/Café"}</td>
+              <td>${esc(deptLabel(o.dept))}</td>
               <td>${esc(o.item)}</td>
               <td>${o.qty}</td>
               <td><b>${money(o.total)}</b></td>
@@ -1203,6 +1236,7 @@ function renderAll() {
   renderKPIs();
   renderWaiterView();
   renderPrepQueue("kitchen", "chefQueue", "chefQueueCount");
+  renderPrepQueue("bar", "barQueue", "barQueueCount");
   renderPrepQueue("butchery", "butcheryQueue", "butcheryQueueCount");
   renderCashierView();
   renderManagerLedger();
